@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوحة إدارة الحضور | Admin</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./supabase-config.js"></script>
+  <style>
+    :root {
+      --bg-0:#060910; --card:rgba(18,26,40,.82); --border:rgba(148,163,184,.16);
+      --text:#f1f5f9; --muted:#94a3b8; --green:#10b981; --amber:#f59e0b; --red:#ef4444; --blue:#38bdf8;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+    body{
+      font-family:'Cairo',sans-serif;
+      background:radial-gradient(900px 420px at 85% -10%, rgba(56,189,248,.14), transparent 60%), var(--bg-0);
+      color:var(--text); min-height:100vh; padding-bottom:50px;
+    }
+    .navbar{
+      position:sticky; top:0; z-index:50; display:flex; align-items:center; justify-content:space-between; gap:10px;
+      padding:10px 12px; background:rgba(6,9,16,.86); backdrop-filter:blur(16px);
+      border-bottom:1px solid var(--border);
+    }
+    .brand{display:flex;align-items:center;gap:9px}
+    .brand-icon{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,#0ea5e9,#6366f1);display:flex;align-items:center;justify-content:center;font-size:1.05rem}
+    .brand h1{font-size:.95rem;font-weight:800}
+    .brand span{font-size:.65rem;color:var(--muted);display:block}
+    .nav-right{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+    .user-email{font-size:.72rem;color:var(--muted)}
+    .mini-actions{display:flex;gap:6px;flex-wrap:wrap}
+    .mini-btn{
+      border:1px solid var(--border); background:rgba(18,26,40,.9); color:var(--text);
+      border-radius:999px; padding:7px 11px; font-family:inherit; font-size:.74rem; font-weight:700;
+      cursor:pointer; display:inline-flex; align-items:center; gap:4px; text-decoration:none;
+    }
+    .container{max-width:1050px;margin:0 auto;padding:12px 11px}
+    .panel{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:13px;margin-bottom:14px;backdrop-filter:blur(10px)}
+    .panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+    .panel-title{font-size:.94rem;font-weight:800;display:flex;align-items:center;gap:6px}
+    .panel-title i{color:var(--blue);font-style:normal}
+    .btn{border:none;border-radius:11px;padding:8px 12px;font-family:inherit;font-weight:700;font-size:.78rem;cursor:pointer;display:inline-flex;align-items:center;gap:5px;color:#fff}
+    .btn-green{background:linear-gradient(135deg,#059669,#10b981)}
+    .btn-dark{background:#1e293b;color:var(--text);border:1px solid var(--border)}
+    .btn-red{background:linear-gradient(135deg,#b91c1c,#ef4444)}
+    .input-pro{padding:9px 11px;border-radius:11px;border:1px solid var(--border);background:#09101d;color:var(--text);font-family:inherit;font-size:.84rem;outline:none;width:100%}
+    .input-pro:focus{border-color:var(--blue)}
+    .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+    .kpi{background:var(--card);border:1px solid var(--border);border-radius:15px;padding:10px 8px;text-align:center}
+    .kpi .num{font-size:1.35rem;font-weight:800;line-height:1.1}
+    .kpi .lbl{font-size:.68rem;color:var(--muted);margin-top:3px;font-weight:600}
+    .kpi.total .num{color:var(--blue)} .kpi.present .num{color:var(--green)} .kpi.left .num{color:var(--amber)} .kpi.absent .num{color:var(--red)}
+    .table-wrap{overflow-x:auto;border-radius:13px;border:1px solid var(--border)}
+    table{width:100%;border-collapse:collapse;font-size:.8rem;min-width:560px}
+    th,td{padding:10px 7px;text-align:center;border-bottom:1px solid rgba(148,163,184,.1)}
+    th{background:rgba(15,23,42,.92);color:#94a3b8;font-weight:700;font-size:.74rem}
+    tr:last-child td{border-bottom:none}
+    tr:hover td{background:rgba(56,189,248,.04)}
+    .empty-state{text-align:center;padding:20px 10px;color:var(--muted);font-size:.82rem}
+    .scan-status{text-align:center;padding:9px 11px;border-radius:11px;font-size:.82rem;font-weight:700;background:#09101d;border:1px solid var(--border);color:#cbd5e1}
+    .scan-status.green{color:#34d399;border-color:rgba(16,185,129,.5)}
+    .scan-status.red{color:#f87171;border-color:rgba(239,68,68,.5)}
+    .scan-status.amber{color:#fbbf24;border-color:rgba(245,158,11,.5)}
+    @media(max-width:560px){.kpi-grid{grid-template-columns:repeat(2,1fr)}}
+  </style>
+</head>
+<body>
+
+<header class="navbar">
+  <div class="brand">
+    <div class="brand-icon">🛠️</div>
+    <div>
+      <h1>لوحة إدارة الحضور</h1>
+      <span>Face Attendance • Admin Cloud</span>
+    </div>
+  </div>
+  <div class="nav-right" id="userBox" style="display:none">
+    <div class="user-email" id="userEmail"></div>
+    <div class="mini-actions">
+      <a class="mini-btn" href="./index.html">📷 الكاشف</a>
+      <button class="mini-btn" id="logoutBtn">🚪 خروج</button>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <div id="loginView" class="panel" style="max-width:420px;margin:24px auto">
+    <h2 style="margin-bottom:10px;font-size:1.05rem">🛠️ دخول إداري</h2>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <input id="email" type="email" class="input-pro" placeholder="البريد الإلكتروني للمدير" />
+      <input id="password" type="password" class="input-pro" placeholder="كلمة المرور" />
+      <button id="loginBtn" class="btn btn-green" style="width:100%;justify-content:center">دخول</button>
+    </div>
+    <div id="loginMsg" class="scan-status" style="margin-top:10px">أدخل بيانات حساب المدير</div>
+  </div>
+
+  <div id="dashView" style="display:none">
+    <section class="kpi-grid">
+      <div class="kpi total"><div class="num" id="kpiTotal">0</div><div class="lbl">الموظفون</div></div>
+      <div class="kpi present"><div class="num" id="kpiPresent">0</div><div class="lbl">حاضر اليوم</div></div>
+      <div class="kpi left"><div class="num" id="kpiLeft">0</div><div class="lbl">انصرف اليوم</div></div>
+      <div class="kpi absent"><div class="num" id="kpiAbsent">0</div><div class="lbl">لم يحضر اليوم</div></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div class="panel-title"><i>👥</i> الموظفون (<span id="empCount">0</span>)</div>
+        <button class="btn btn-dark" id="refreshBtn">🔄 تحديث</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>الاسم</th><th>الوظيفة</th><th>عدد البصمات</th><th>تاريخ التسجيل</th><th>إجراء</th></tr>
+          </thead>
+          <tbody id="empBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div class="panel-title"><i>📋</i> سجل الحضور</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <input type="date" class="input-pro" id="fromDate" style="width:auto" />
+          <input type="date" class="input-pro" id="toDate" style="width:auto" />
+          <button class="btn btn-dark" id="loadLogsBtn">عرض</button>
+          <button class="btn btn-dark" id="exportCsvBtn">⬇️ CSV</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>التاريخ</th><th>الموظف</th><th>الوظيفة</th><th>الحضور</th><th>الانصراف</th><th>المدة</th></tr>
+          </thead>
+          <tbody id="logBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+const sb = (window.supabase && window.SUPABASE_URL && window.SUPABASE_ANON_KEY && !window.SUPABASE_URL.includes("YOUR_"))
+  ? window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY)
+  : null;
+
+const loginView = document.getElementById("loginView");
+const dashView = document.getElementById("dashView");
+const userBox = document.getElementById("userBox");
+const userEmail = document.getElementById("userEmail");
+const loginMsg = document.getElementById("loginMsg");
+const empBody = document.getElementById("empBody");
+const logBody = document.getElementById("logBody");
+const fromDate = document.getElementById("fromDate");
+const toDate = document.getElementById("toDate");
+
+let employeesData = [];
+let logsData = [];
+let currentUser = null;
+
+function todayKey(){
+  const d = new Date();
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function dateDaysAgo(n){
+  const d = new Date(); d.setDate(d.getDate()-n);
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function fmtDuration(sec){
+  sec = Math.max(0, Math.floor(sec));
+  const h = String(Math.floor(sec/3600)).padStart(2,"0");
+  const m = String(Math.floor((sec%3600)/60)).padStart(2,"0");
+  const s = String(sec%60).padStart(2,"0");
+  return `${h}:${m}:${s}`;
+}
+
+function showLogin(){
+  loginView.style.display = "block";
+  dashView.style.display = "none";
+  userBox.style.display = "none";
+}
+function showDash(){
+  loginView.style.display = "none";
+  dashView.style.display = "block";
+  userBox.style.display = "flex";
+}
+
+async function loadEmployees(){
+  const { data, error } = await sb.from("employees")
+    .select("name,role,descriptors,created_at,updated_at")
+    .order("created_at", { ascending: true });
+  if (error) throw error;
+  employeesData = data || [];
+  renderEmployees();
+}
+
+async function loadLogs(){
+  const from = fromDate.value || dateDaysAgo(6);
+  const to = toDate.value || todayKey();
+  const { data, error } = await sb.from("attendance_logs")
+    .select("*")
+    .gte("work_date", from)
+    .lte("work_date", to)
+    .order("work_date", { ascending: false })
+    .order("employee_name", { ascending: true });
+  if (error) throw error;
+  logsData = data || [];
+  renderLogs();
+}
+
+async function loadTodaySummary(){
+  const day = todayKey();
+  const { data, error } = await sb.from("attendance_logs").select("*").eq("work_date", day);
+  if (error) throw error;
+  const map = new Map((data || []).map(r => [r.employee_name, r]));
+  let present = 0, left = 0, absent = 0;
+  employeesData.forEach(e => {
+    const r = map.get(e.name);
+    if (r && r.check_in && r.check_out) left++;
+    else if (r && r.check_in) present++;
+    else absent++;
+  });
+  document.getElementById("kpiTotal").textContent = employeesData.length;
+  document.getElementById("kpiPresent").textContent = present;
+  document.getElementById("kpiLeft").textContent = left;
+  document.getElementById("kpiAbsent").textContent = absent;
+}
+
+function renderEmployees(){
+  document.getElementById("empCount").textContent = employeesData.length;
+  empBody.innerHTML = "";
+  if (!employeesData.length) {
+    empBody.innerHTML = `<tr><td colspan="5" class="empty-state">لا يوجد موظفون مسجلون</td></tr>`;
+    return;
+  }
+  employeesData.forEach(emp => {
+    const tr = document.createElement("tr");
+    const created = emp.created_at ? emp.created_at.slice(0, 10) : "-";
+    const descCount = Array.isArray(emp.descriptors) ? emp.descriptors.length : 0;
+    tr.innerHTML = `
+      <td style="font-weight:700">${emp.name}</td>
+      <td>${emp.role || "موظف"}</td>
+      <td>${descCount}</td>
+      <td>${created}</td>
+      <td><button class="btn btn-red" style="padding:5px 9px;font-size:.74rem">حذف</button></td>
+    `;
+    tr.querySelector("button").onclick = async () => {
+      if (!confirm(`حذف الموظف ${emp.name}؟`)) return;
+      const { error } = await sb.from("employees").delete().eq("name", emp.name);
+      if (error) { alert("خطأ: " + error.message); return; }
+      await refreshAll();
+    };
+    empBody.appendChild(tr);
+  });
+}
+
+function renderLogs(){
+  logBody.innerHTML = "";
+  if (!logsData.length) {
+    logBody.innerHTML = `<tr><td colspan="6" class="empty-state">لا توجد سجلات في هذه الفترة</td></tr>`;
+    return;
+  }
+  logsData.forEach(r => {
+    let dur = "-";
+    if (r.in_ts && r.out_ts) dur = fmtDuration((r.out_ts - r.in_ts) / 1000);
+    else if (r.total_seconds) dur = fmtDuration(r.total_seconds);
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${r.work_date}</td>
+      <td style="font-weight:700">${r.employee_name}</td>
+      <td>${r.employee_role || "-"}</td>
+      <td>${r.check_in || "-"}</td>
+      <td>${r.check_out || "-"}</td>
+      <td>${dur}</td>
+    `;
+    logBody.appendChild(tr);
+  });
+}
+
+async function refreshAll(){
+  if (!sb) return;
+  try {
+    await loadEmployees();
+    await loadLogs();
+    await loadTodaySummary();
+  } catch (e) {
+    alert("خطأ في التحديث: " + (e.message || e));
+  }
+}
+
+document.getElementById("loginBtn").onclick = async () => {
+  if (!sb) { loginMsg.textContent = "⚠️ إعدادات Supabase غير مضافة"; loginMsg.className = "scan-status red"; return; }
+  loginMsg.textContent = "⏳ جاري التحقق...";
+  loginMsg.className = "scan-status amber";
+  const { error } = await sb.auth.signInWithPassword({
+    email: document.getElementById("email").value.trim(),
+    password: document.getElementById("password").value
+  });
+  if (error) {
+    loginMsg.textContent = "❌ " + error.message;
+    loginMsg.className = "scan-status red";
+  } else {
+    loginMsg.textContent = "✅ تم الدخول";
+    loginMsg.className = "scan-status green";
+  }
+};
+
+document.getElementById("logoutBtn").onclick = async () => {
+  if (sb) await sb.auth.signOut();
+};
+
+document.getElementById("refreshBtn").onclick = () => refreshAll();
+document.getElementById("loadLogsBtn").onclick = () => loadLogs().catch(e => alert(e.message));
+
+document.getElementById("exportCsvBtn").onclick = () => {
+  if (!logsData.length) { alert("لا توجد سجلات للتصدير"); return; }
+  const rows = [["date","name","role","check_in","check_out","total_time"]];
+  logsData.forEach(r => {
+    let dur = "-";
+    if (r.in_ts && r.out_ts) dur = fmtDuration((r.out_ts - r.in_ts) / 1000);
+    else if (r.total_seconds) dur = fmtDuration(r.total_seconds);
+    rows.push([r.work_date, r.employee_name, r.employee_role || "", r.check_in || "-", r.check_out || "-", dur]);
+  });
+  const csv = "\ufeff" + rows.map(row => row.map(v => `"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = `attendance_admin_${todayKey()}.csv`; a.click();
+  URL.revokeObjectURL(url);
+};
+
+async function init(){
+  fromDate.value = dateDaysAgo(6);
+  toDate.value = todayKey();
+
+  if (!sb) {
+    loginMsg.textContent = "⚠️ أضف Project URL و anon key في supabase-config.js";
+    loginMsg.className = "scan-status red";
+    showLogin();
+    return;
+  }
+
+  const { data: { session } } = await sb.auth.getSession();
+  if (session && session.user) {
+    currentUser = session.user;
+    userEmail.textContent = currentUser.email || "";
+    showDash();
+    await refreshAll();
+  } else {
+    showLogin();
+  }
+
+  sb.auth.onAuthStateChange(async (_event, session) => {
+    if (session && session.user) {
+      currentUser = session.user;
+      userEmail.textContent = currentUser.email || "";
+      showDash();
+      await refreshAll();
+    } else {
+      currentUser = null;
+      showLogin();
+    }
+  });
+}
+init();
+</script>
+</body>
+</html>
