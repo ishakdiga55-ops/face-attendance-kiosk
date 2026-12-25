@@ -1,24 +1,22 @@
-const CACHE_NAME = "face-attendance-v16";
+const CACHE_NAME = "face-attendance-v17";
 const CORE_ASSETS = [
   "./",
   "./index.html",
+  "./admin.html",
   "./manifest.json",
-  "./icon.svg"
+  "./icon.svg",
+  "./supabase-config.js"
 ];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS))
-  );
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS)));
   self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(
-        keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
-      )
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
     )
   );
   self.clients.claim();
@@ -29,7 +27,17 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
 
   const url = new URL(req.url);
-  // الملفات المحلية: network-first حتى تصل التحديثات دائماً
+
+  // لا تتدخل في طلبات Supabase (بيانات حية)
+  if (
+    url.hostname.includes("supabase.co") ||
+    req.headers.has("authorization") ||
+    req.headers.has("apikey")
+  ) {
+    return;
+  }
+
+  // ملفات الموقع: network-first
   if (url.origin === self.location.origin) {
     event.respondWith(
       fetch(req)
@@ -43,7 +51,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // مكتبات CDN والنماذج: نتركها تمر مباشرة للمتصفح مع كاش إن توفر
+  // CDN / الخطوط / نماذج face-api: cache-first مع تحديث بالخلفية
   event.respondWith(
     caches.match(req).then((cached) => {
       const fetchPromise = fetch(req)
