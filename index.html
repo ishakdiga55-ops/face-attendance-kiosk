@@ -3,155 +3,168 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>جهاز بصمة الوجه — حضور وانصراف الموظفين</title>
+  <title>حضور وانصراف بالوجه — زر واحد فقط</title>
 
   <script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/dist/face-api.js"></script>
 
   <style>
-    :root{
-      --bg:#0b1017; --card:#121a24; --border:#223043;
-      --text:#eaf2ff; --muted:#9db0c9;
-      --green:#2ee66b; --red:#ff3b4e; --amber:#ffb020; --blue:#2f81f7;
+    :root {
+      --bg: #0b1017; --card: #121a24; --border: #223043;
+      --text: #eaf2ff; --muted: #9db0c9;
+      --green: #2ee66b; --red: #ff3b4e; --amber: #ffb020; --blue: #2f81f7;
     }
-    *{box-sizing:border-box;margin:0;padding:0}
-    body{
-      font-family:"Segoe UI",Tahoma,sans-serif;
-      background:radial-gradient(circle at top,#142235 0%,var(--bg) 55%);
-      color:var(--text);min-height:100vh;line-height:1.6;
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      background: radial-gradient(circle at top, #142235 0%, var(--bg) 55%);
+      color: var(--text); min-height: 100vh; line-height: 1.6;
     }
-    header{
-      padding:16px 12px;text-align:center;border-bottom:1px solid var(--border);
-      background:rgba(11,16,23,.94);position:sticky;top:0;z-index:10;
+    header {
+      padding: 16px 12px; text-align: center; border-bottom: 1px solid var(--border);
+      background: rgba(11,16,23,.95); position: sticky; top: 0; z-index: 10;
     }
-    header h1{font-size:1.25rem;color:#4da3ff}
-    header p{font-size:.84rem;color:var(--muted)}
-    main{max-width:900px;margin:0 auto;padding:14px 10px 60px}
-    .card{
-      background:var(--card);border:1px solid var(--border);
-      border-radius:16px;padding:14px;margin-bottom:14px;
-      box-shadow:0 10px 30px rgba(0,0,0,.35);
+    header h1 { font-size: 1.2rem; color: #4da3ff; }
+    header p { font-size: .82rem; color: var(--muted); }
+    main { max-width: 850px; margin: 0 auto; padding: 14px 10px 60px; }
+
+    .status-bar {
+      text-align: center; font-size: .85rem; padding: 10px;
+      border-radius: 12px; margin-bottom: 14px;
+      background: #1b2a3d; color: #8be9fd; border: 1px solid var(--border);
     }
-    .camera-box{
-      position:relative;border-radius:14px;overflow:hidden;
-      background:#070b10;border:1px solid var(--border);
-      width:100%;max-width:420px;margin:0 auto;
+
+    .big-actions {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;
     }
-    video{width:100%;display:block;transform:scaleX(-1);}
-    .big-banner{
-      margin-top:12px;padding:14px;border-radius:12px;
-      text-align:center;font-weight:700;font-size:1rem;
-      background:#1a2430;border:1px solid var(--border);
+    .action-btn {
+      border: none; border-radius: 18px; padding: 22px 12px; cursor: pointer;
+      font-weight: 800; font-size: 1.1rem; color: #fff;
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      box-shadow: 0 8px 20px rgba(0,0,0,.35); transition: transform .1s;
     }
-    .banner-in{background:rgba(46,230,107,.15);border-color:#2ee66b;color:#2ee66b}
-    .banner-out{background:rgba(255,176,32,.15);border-color:#ffb020;color:#ffb020}
-    .banner-err{background:rgba(255,59,78,.15);border-color:#ff3b4e;color:#ff3b4e}
-    .controls{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
-    button,label.btn{
-      cursor:pointer;border:none;border-radius:10px;padding:10px 14px;
-      font-weight:700;font-size:.86rem;color:#fff;background:var(--blue);
-      display:inline-flex;align-items:center;gap:5px;
+    .action-btn:active { transform: scale(.97); }
+    .btn-in { background: linear-gradient(135deg, #1f9d55, #2ee66b); color: #06210f; }
+    .btn-out { background: linear-gradient(135deg, #c77b08, #ffb020); color: #261800; }
+    .action-btn span.icon { font-size: 2rem; }
+    .action-btn small { font-size: .78rem; opacity: .85; font-weight: 600; }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px; margin-bottom: 14px;
     }
-    button.green{background:#1f9d55}
-    button.red{background:#c53030}
-    button.secondary{background:#263649;color:var(--text)}
-    input[type="text"],select{
-      width:100%;padding:9px;border-radius:8px;border:1px solid var(--border);
-      background:#0e151f;color:var(--text);font-size:.88rem;
+    h2 { font-size: 1.02rem; margin-bottom: 10px; color: #7cc0ff; }
+
+    /* نافذة الكاميرا المنبثقة */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,.85);
+      display: none; align-items: center; justify-content: center;
+      z-index: 999; padding: 14px;
     }
-    label.small{font-size:.78rem;color:var(--muted);display:block;margin-bottom:3px}
-    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}
-    h2{font-size:1.05rem;margin-bottom:10px;color:#7cc0ff}
-    table{width:100%;border-collapse:collapse;font-size:.83rem;margin-top:8px}
-    th,td{border:1px solid var(--border);padding:8px 6px;text-align:center}
-    th{background:#0e151f;color:#8be9fd}
-    tr:nth-child(even){background:rgba(255,255,255,.02)}
-    .table-scroll{overflow-x:auto}
-    .pill{
-      display:inline-block;font-size:.78rem;padding:4px 10px;
-      border-radius:999px;background:#1b2a3d;color:#8be9fd;margin-bottom:8px;
+    .modal-overlay.active { display: flex; }
+    .modal-box {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 18px; width: 100%; max-width: 420px;
+      padding: 16px; text-align: center; box-shadow: 0 15px 40px rgba(0,0,0,.6);
     }
-    .badge-in{color:var(--green);font-weight:700}
-    .badge-out{color:var(--amber);font-weight:700}
-    .badge-none{color:var(--red);font-weight:700}
-    .chip{
-      display:inline-flex;align-items:center;gap:6px;
-      background:#0e151f;border:1px solid var(--border);
-      padding:5px 10px;border-radius:999px;margin:4px;font-size:.82rem;
+    .modal-box h3 { font-size: 1.05rem; margin-bottom: 10px; color: #7cc0ff; }
+    .video-wrap {
+      position: relative; width: 100%; border-radius: 14px; overflow: hidden;
+      background: #000; border: 2px solid var(--border); margin-bottom: 10px;
+      aspect-ratio: 4 / 3;
     }
-    .chip button{padding:2px 7px;font-size:.75rem;background:#c53030;border-radius:6px}
-    .hidden{display:none}
+    video {
+      width: 100%; height: 100%; object-fit: cover;
+      transform: scaleX(-1); /* مرآة للكاميرا الأمامية */
+    }
+    .scan-msg {
+      font-size: .92rem; font-weight: 700; padding: 10px;
+      border-radius: 10px; margin-bottom: 10px;
+      background: #0e151f; border: 1px solid var(--border);
+    }
+    .msg-green { color: var(--green); border-color: var(--green); }
+    .msg-red { color: var(--red); border-color: var(--red); }
+    .msg-amber { color: var(--amber); border-color: var(--amber); }
+
+    input[type="text"] {
+      width: 100%; padding: 10px; border-radius: 10px; border: 1px solid var(--border);
+      background: #0e151f; color: var(--text); font-size: .9rem; margin-bottom: 8px;
+    }
+    .modal-btns { display: flex; gap: 8px; justify-content: center; margin-top: 8px; }
+    button.small-btn {
+      cursor: pointer; border: none; border-radius: 10px; padding: 9px 16px;
+      font-weight: 700; font-size: .85rem; color: #fff;
+    }
+    button.close-btn { background: #c53030; }
+    button.primary-btn { background: var(--blue); }
+    button.green-btn { background: #1f9d55; }
+
+    table { width: 100%; border-collapse: collapse; font-size: .83rem; margin-top: 6px; }
+    th, td { border: 1px solid var(--border); padding: 8px 6px; text-align: center; }
+    th { background: #0e151f; color: #8be9fd; }
+    .table-scroll { overflow-x: auto; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #0e151f; border: 1px solid var(--border);
+      padding: 5px 10px; border-radius: 999px; margin: 4px; font-size: .8rem;
+    }
+    .chip button {
+      padding: 2px 7px; font-size: .72rem; background: #c53030;
+      border: none; border-radius: 6px; color: #fff; cursor: pointer;
+    }
+    .top-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .top-links button {
+      cursor: pointer; border: none; border-radius: 10px; padding: 8px 12px;
+      font-weight: 700; font-size: .8rem; background: #263649; color: var(--text);
+    }
   </style>
 </head>
 <body>
 
 <header>
-  <h1>🕒 جهاز بصمة الوجه — حضور وانصراف الموظفين</h1>
-  <p>سجّل وجه الموظف مرة واحدة • صباحاً: Check-In تلقائي • مساءً: Check-Out تلقائي</p>
+  <h1>🕒 جهاز الحضور والانصراف بالوجه</h1>
+  <p>اضغط زر «حضور» أو «انصراف» → تفتح الكاميرا وتمسح وجهك تلقائياً</p>
 </header>
 
 <main>
-  <!-- حالة النموذج -->
-  <div class="card">
-    <div class="pill" id="modelStatus">⏳ جاري تحميل نموذج التعرف على الوجه...</div>
+  <div class="status-bar" id="globalStatus">⏳ جاري تحميل نماذج التعرف على الوجه...</div>
 
-    <div class="camera-box">
-      <video id="videoEl" playsinline muted autoplay></video>
-    </div>
-
-    <div class="controls">
-      <button id="camBtn" class="green">📷 تشغيل الكاميرا</button>
-      <button id="switchCamBtn" class="secondary">🔄 تبديل الكاميرا</button>
-      <button id="stopCamBtn" class="red">⏹ إيقاف</button>
-    </div>
-
-    <div id="banner" class="big-banner">اضغط تشغيل الكاميرا ثم قف أمامها</div>
-
-    <div class="controls" style="margin-top:10px">
-      <select id="actionMode" style="max-width:220px">
-        <option value="auto">⚡ تلقائي (أول مرة حضور، ثاني مرة انصراف)</option>
-        <option value="in">🟢 تسجيل حضور فقط (Check-In)</option>
-        <option value="out">🟠 تسجيل انصراف فقط (Check-Out)</option>
-      </select>
-    </div>
+  <!-- الأزرار الرئيسية الكبيرة -->
+  <div class="big-actions">
+    <button class="action-btn btn-in" id="btnCheckIn">
+      <span class="icon">🟢</span>
+      حضور
+      <small>Check-In</small>
+    </button>
+    <button class="action-btn btn-out" id="btnCheckOut">
+      <span class="icon">🟠</span>
+      انصراف
+      <small>Check-Out</small>
+    </button>
   </div>
 
   <!-- تسجيل موظف جديد -->
   <div class="card">
-    <h2>➕ تسجيل موظف جديد (مرة واحدة فقط)</h2>
-    <div class="grid">
-      <div>
-        <label class="small">اسم الموظف</label>
-        <input id="empName" type="text" placeholder="مثال: أحمد محمد" />
-      </div>
-      <div>
-        <label class="small">القسم / الوظيفة</label>
-        <input id="empRole" type="text" placeholder="مثال: المحاسبة" />
-      </div>
+    <h2>➕ تسجيل موظف جديد (أول مرة فقط)</h2>
+    <div class="top-links">
+      <button id="btnOpenEnroll" style="background:#1f9d55;color:#fff">📸 تسجيل وجه موظف جديد</button>
     </div>
-
-    <div class="controls">
-      <button id="enrollCamBtn" class="green">📸 حفظ الوجه من الكاميرا الحالية</button>
-      <label class="btn" for="enrollFileInput">🖼️ حفظ الوجه من صورة</label>
-      <input id="enrollFileInput" type="file" accept="image/*" class="hidden" />
+    <div style="margin-top:10px;">
+      <strong style="font-size:.85rem;color:#9db0c9">الموظفون المسجلون (<span id="empCount">0</span>):</strong>
+      <div id="employeesList" style="margin-top:6px;"></div>
     </div>
-
-    <div id="enrollMsg" style="margin-top:8px;font-size:.86rem;color:var(--muted)"></div>
-
-    <h2 style="margin-top:14px">👥 الموظفون المسجلون (<span id="empCount">0</span>)</h2>
-    <div id="employeesList"></div>
   </div>
 
   <!-- سجل اليوم -->
   <div class="card">
-    <h2>📋 سجل الحضور والانصراف اليوم (<span id="todayDate"></span>)</h2>
+    <h2>📋 سجل اليوم (<span id="todayDate"></span>)</h2>
     <div class="table-scroll">
       <table>
         <thead>
           <tr>
             <th>الموظف</th>
             <th>القسم/الوظيفة</th>
-            <th>الحضور (Check-In)</th>
-            <th>الانصراف (Check-Out)</th>
+            <th>الحضور</th>
+            <th>الانصراف</th>
             <th>مدة العمل</th>
             <th>الحالة</th>
           </tr>
@@ -159,207 +172,146 @@
         <tbody id="todayBody"></tbody>
       </table>
     </div>
-
-    <div class="controls" style="margin-top:12px;justify-content:flex-start">
-      <button id="exportCsvBtn" class="secondary">⬇️ تصدير CSV / Excel</button>
-      <button id="backupBtn" class="secondary">💾 نسخة احتياطية JSON</button>
-      <label class="btn secondary" for="restoreInput">📂 استيراد نسخة</label>
-      <input id="restoreInput" type="file" accept="application/json" class="hidden" />
-      <button id="resetDayBtn" class="red">🗑️ مسح سجل اليوم</button>
+    <div class="top-links" style="margin-top:12px;">
+      <button id="exportCsvBtn">⬇️ تصدير CSV / Excel</button>
+      <button id="resetDayBtn" style="background:#c53030;color:#fff">🗑️ مسح سجل اليوم</button>
     </div>
   </div>
 </main>
 
+<!-- نافذة الكاميرا المشتركة -->
+<div class="modal-overlay" id="cameraModal">
+  <div class="modal-box">
+    <h3 id="modalTitle">مسح الوجه</h3>
+
+    <div id="enrollFields" style="display:none;">
+      <input type="text" id="empName" placeholder="اسم الموظف (مثال: أحمد)" />
+      <input type="text" id="empRole" placeholder="القسم / الوظيفة (مثال: المحاسبة)" />
+    </div>
+
+    <div class="video-wrap">
+      <video id="videoEl" playsinline muted autoplay></video>
+    </div>
+
+    <div class="scan-msg" id="scanMsg">جاري تشغيل الكاميرا...</div>
+
+    <div class="modal-btns">
+      <button id="captureEnrollBtn" class="green-btn small-btn" style="display:none;">📸 حفظ هذا الوجه</button>
+      <button id="closeModalBtn" class="close-btn small-btn">إغلاق</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const MODEL_URL = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/model";
 const videoEl = document.getElementById("videoEl");
-const banner = document.getElementById("banner");
-const modelStatus = document.getElementById("modelStatus");
+const modal = document.getElementById("cameraModal");
+const modalTitle = document.getElementById("modalTitle");
+const scanMsg = document.getElementById("scanMsg");
+const enrollFields = document.getElementById("enrollFields");
+const captureEnrollBtn = document.getElementById("captureEnrollBtn");
+const globalStatus = document.getElementById("globalStatus");
 
 let faceReady = false;
 let stream = null;
-let facingMode = "user"; // كاميرا السيلفي هي الأنسب لجهاز الحضور
-let scanning = false;
-let lastScanTime = 0;
-let cooldownMap = {}; // منع التكرار لنفس الموظف
+let currentAction = null; // 'in' | 'out' | 'enroll'
+let scanTimer = null;
 
-// التخزين المحلي
-let employees = JSON.parse(localStorage.getItem("kiosk_employees_v1") || "[]");
-let dailyLogs = JSON.parse(localStorage.getItem("kiosk_logs_v1") || "{}");
+// تخزين محلي
+let employees = JSON.parse(localStorage.getItem("kiosk_simple_employees") || "[]");
+let logs = JSON.parse(localStorage.getItem("kiosk_simple_logs") || "{}");
 
-const MATCH_THRESHOLD = 0.50; // كلما قلّت القيمة زادت الصرامة
-const COOLDOWN_MS = 10000;    // 10 ثوانٍ بين كل مسح وآخر لنفس الشخص
+const MATCH_THRESHOLD = 0.52;
 
-function todayKey(){
+function todayKey() {
   const d = new Date();
-  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
 }
-function nowTime(){
-  const d = new Date();
-  return d.toTimeString().slice(0,8);
+function nowTime() {
+  return new Date().toTimeString().slice(0, 8);
 }
-function saveData(){
-  localStorage.setItem("kiosk_employees_v1", JSON.stringify(employees));
-  localStorage.setItem("kiosk_logs_v1", JSON.stringify(dailyLogs));
+function saveAll() {
+  localStorage.setItem("kiosk_simple_employees", JSON.stringify(employees));
+  localStorage.setItem("kiosk_simple_logs", JSON.stringify(logs));
 }
-function setBanner(text, type=""){
-  banner.textContent = text;
-  banner.className = "big-banner " + type;
-}
-function fmtDuration(sec){
+function fmtDuration(sec) {
   sec = Math.max(0, Math.floor(sec));
-  const h = String(Math.floor(sec/3600)).padStart(2,"0");
-  const m = String(Math.floor((sec%3600)/60)).padStart(2,"0");
-  const s = String(sec%60).padStart(2,"0");
+  const h = String(Math.floor(sec / 3600)).padStart(2, "0");
+  const m = String(Math.floor((sec % 3600) / 60)).padStart(2, "0");
+  const s = String(sec % 60).padStart(2, "0");
   return `${h}:${m}:${s}`;
 }
+function setMsg(text, type = "") {
+  scanMsg.textContent = text;
+  scanMsg.className = "scan-msg " + (type ? "msg-" + type : "");
+}
 
-// تحميل النموذج
-async function initFaceApi(){
-  try{
-    modelStatus.textContent = "⏳ تحميل نماذج التعرف على الوجه...";
+// 1) تحميل النموذج
+async function loadModels() {
+  try {
     await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
     await faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL);
     await faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL);
     faceReady = true;
-    modelStatus.textContent = "✅ جاهز — شغّل الكاميرا ثم سجّل الموظفين أو قف أمام الكاميرا";
-    modelStatus.style.color = "#2ee66b";
-  }catch(e){
-    modelStatus.textContent = "❌ فشل تحميل النموذج: " + e.message;
-    modelStatus.style.color = "#ff3b4e";
+    globalStatus.textContent = "✅ النظام جاهز — اضغط «حضور» أو «انصراف» أو «تسجيل موظف جديد»";
+    globalStatus.style.color = "#2ee66b";
+  } catch (e) {
+    globalStatus.textContent = "❌ فشل تحميل النموذج: " + e.message;
+    globalStatus.style.color = "#ff3b4e";
   }
 }
-initFaceApi();
+loadModels();
 
-// الكاميرا
-async function startCamera(){
-  try{
-    if(stream){
-      stream.getTracks().forEach(t => t.stop());
+// 2) فتح الكاميرا مباشرة
+async function openCamera() {
+  stopCamera();
+  setMsg("⏳ جاري فتح الكاميرا...");
+  try {
+    // نحاول الكاميرا الأمامية أولاً ثم أي كاميرا متاحة
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "user" }, audio: false
+      });
+    } catch {
+      stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
     }
-    stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } },
-      audio: false
-    });
     videoEl.srcObject = stream;
     await videoEl.play();
-    scanning = true;
-    setBanner("🟢 الكاميرا تعمل — قف أمام الكاميرا لتسجيل الحضور أو الانصراف");
-    requestAnimationFrame(scanLoop);
-  }catch(e){
-    setBanner("❌ تعذر فتح الكاميرا: " + e.message, "banner-err");
+  } catch (err) {
+    let reason = err.message || "خطأ غير معروف";
+    if (err.name === "NotAllowedError") reason = "تم رفض إذن الكاميرا من المتصفح. اضغط على القفل 🔒 بجانب الرابط واسمح بالكاميرا.";
+    if (err.name === "NotFoundError") reason = "لا توجد كاميرا متاحة على الجهاز.";
+    setMsg("❌ " + reason, "red");
+    throw err;
   }
 }
 
-document.getElementById("camBtn").onclick = startCamera;
-document.getElementById("stopCamBtn").onclick = () => {
-  scanning = false;
-  if(stream){
+function stopCamera() {
+  if (scanTimer) { clearTimeout(scanTimer); scanTimer = null; }
+  if (stream) {
     stream.getTracks().forEach(t => t.stop());
     stream = null;
   }
-  setBanner("⏹ تم إيقاف الكاميرا");
-};
-document.getElementById("switchCamBtn").onclick = () => {
-  facingMode = facingMode === "user" ? "environment" : "user";
-  videoEl.style.transform = facingMode === "user" ? "scaleX(-1)" : "none";
-  if(scanning) startCamera();
-};
+  videoEl.srcObject = null;
+}
 
-// استخراج بصمة الوجه
-async function getDescriptor(sourceEl){
+function closeModal() {
+  stopCamera();
+  modal.classList.remove("active");
+  currentAction = null;
+}
+
+// 3) استخراج بصمة الوجه
+async function getDescriptor() {
   const opts = new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.45 });
-  const res = await faceapi.detectSingleFace(sourceEl, opts)
+  const res = await faceapi.detectSingleFace(videoEl, opts)
     .withFaceLandmarks()
     .withFaceDescriptor();
   return res ? Array.from(res.descriptor) : null;
 }
 
-// تسجيل موظف جديد
-async function enrollEmployee(sourceEl){
-  const name = document.getElementById("empName").value.trim();
-  const role = document.getElementById("empRole").value.trim() || "موظف";
-  const msg = document.getElementById("enrollMsg");
-
-  if(!name){
-    msg.textContent = "⚠️ اكتب اسم الموظف أولاً.";
-    msg.style.color = "#ffb020";
-    return;
-  }
-  if(!faceReady){
-    msg.textContent = "⏳ النموذج لم يكتمل تحميله بعد.";
-    return;
-  }
-
-  msg.textContent = "🔍 جاري قراءة الوجه وحفظ البصمة...";
-  msg.style.color = "#9db0c9";
-
-  const desc = await getDescriptor(sourceEl);
-  if(!desc){
-    msg.textContent = "❌ لم يتم اكتشاف وجه واضح. اقترب قليلاً وكن في إضاءة جيدة.";
-    msg.style.color = "#ff3b4e";
-    return;
-  }
-
-  let existing = employees.find(e => e.name === name);
-  if(existing){
-    existing.role = role;
-    existing.descriptors.push(desc);
-    existing.descriptors = existing.descriptors.slice(-3);
-    msg.textContent = `✅ تم تحديث بصمة الوجه للموظف ${name}`;
-  }else{
-    employees.push({ name, role, descriptors: [desc] });
-    msg.textContent = `✅ تم تسجيل الموظف ${name} بنجاح.`;
-  }
-  msg.style.color = "#2ee66b";
-  saveData();
-  renderEmployees();
-  renderTodayTable();
-}
-
-document.getElementById("enrollCamBtn").onclick = async () => {
-  if(!scanning || videoEl.readyState < 2){
-    document.getElementById("enrollMsg").textContent = "⚠️ شغّل الكاميرا أولاً ثم اضغط حفظ الوجه.";
-    return;
-  }
-  await enrollEmployee(videoEl);
-};
-
-document.getElementById("enrollFileInput").addEventListener("change", async (e) => {
-  const file = e.target.files[0];
-  if(!file) return;
-  const img = new Image();
-  img.onload = async () => {
-    await enrollEmployee(img);
-    URL.revokeObjectURL(img.src);
-  };
-  img.src = URL.createObjectURL(file);
-});
-
-function renderEmployees(){
-  const box = document.getElementById("employeesList");
-  document.getElementById("empCount").textContent = employees.length;
-  if(employees.length === 0){
-    box.innerHTML = `<div style="font-size:.84rem;color:var(--muted)">لا يوجد موظفون مسجلون بعد.</div>`;
-    return;
-  }
-  box.innerHTML = "";
-  employees.forEach((emp, idx) => {
-    const chip = document.createElement("span");
-    chip.className = "chip";
-    chip.innerHTML = `👤 <b>${emp.name}</b> (${emp.role}) <button data-idx="${idx}">✕</button>`;
-    chip.querySelector("button").onclick = () => {
-      employees.splice(idx, 1);
-      saveData();
-      renderEmployees();
-      renderTodayTable();
-    };
-    box.appendChild(chip);
-  });
-}
-
-// التعرف على الوجه
-function recognizeFace(descriptor){
+// 4) التعرف على الوجه
+function findEmployee(descriptor) {
   let bestEmp = null;
   let bestDist = 99;
   employees.forEach(emp => {
@@ -368,136 +320,204 @@ function recognizeFace(descriptor){
         new Float32Array(descriptor),
         new Float32Array(saved)
       );
-      if(dist < bestDist){
+      if (dist < bestDist) {
         bestDist = dist;
         bestEmp = emp;
       }
     });
   });
-  if(bestEmp && bestDist <= MATCH_THRESHOLD){
-    return { emp: bestEmp, distance: bestDist };
-  }
-  return { emp: null, distance: bestDist };
+  return (bestEmp && bestDist <= MATCH_THRESHOLD) ? bestEmp : null;
 }
 
-// منطق الحضور والانصراف
-function processAttendance(emp){
-  const day = todayKey();
-  if(!dailyLogs[day]) dailyLogs[day] = {};
-  if(!dailyLogs[day][emp.name]){
-    dailyLogs[day][emp.name] = {
-      name: emp.name,
-      role: emp.role,
-      checkIn: null,
-      checkOut: null,
-      inTs: null,
-      outTs: null
-    };
+// 5) بدء عملية الحضور أو الانصراف
+async function startAttendanceAction(action) {
+  if (!faceReady) {
+    alert("⏳ النموذج ما زال يتحمل، انتظر لحظة.");
+    return;
   }
-  const rec = dailyLogs[day][emp.name];
-  const mode = document.getElementById("actionMode").value;
-
-  // منع التكرار السريع لنفس الشخص
-  const now = Date.now();
-  if(cooldownMap[emp.name] && now - cooldownMap[emp.name] < COOLDOWN_MS){
+  if (employees.length === 0) {
+    alert("⚠️ لا يوجد موظفون مسجلون بعد. اضغط «تسجيل وجه موظف جديد» أولاً.");
     return;
   }
 
-  if(mode === "in" || (mode === "auto" && !rec.checkIn)){
-    if(rec.checkIn){
-      setBanner(`ℹ️ ${emp.name} سجّل الحضور مسبقاً اليوم الساعة ${rec.checkIn}`, "banner-out");
-      return;
-    }
-    rec.checkIn = nowTime();
-    rec.inTs = now;
-    cooldownMap[emp.name] = now;
-    setBanner(`🟢 مرحباً ${emp.name} — تم تسجيل الحضور (Check-In) الساعة ${rec.checkIn}`, "banner-in");
-  }
-  else if(mode === "out" || (mode === "auto" && rec.checkIn && !rec.checkOut)){
-    if(!rec.checkIn){
-      setBanner(`⚠️ ${emp.name} لم يسجل الحضور اليوم بعد!`, "banner-err");
-      return;
-    }
-    if(rec.checkOut){
-      setBanner(`ℹ️ ${emp.name} سجّل الانصراف مسبقاً الساعة ${rec.checkOut}`, "banner-out");
-      return;
-    }
-    rec.checkOut = nowTime();
-    rec.outTs = now;
-    cooldownMap[emp.name] = now;
-    const dur = rec.inTs ? (now - rec.inTs) / 1000 : 0;
-    setBanner(`🟠 مع السلامة ${emp.name} — تم تسجيل الانصراف (Check-Out) الساعة ${rec.checkOut} (مدة العمل: ${fmtDuration(dur)})`, "banner-out");
-  }
-  else{
-    setBanner(`✅ ${emp.name}: تم تسجيل الحضور والانصراف اليوم بالفعل.`, "banner-out");
-    return;
-  }
+  currentAction = action;
+  modalTitle.textContent = action === "in" ? "🟢 مسح الوجه لتسجيل الحضور" : "🟠 مسح الوجه لتسجيل الانصراف";
+  enrollFields.style.display = "none";
+  captureEnrollBtn.style.display = "none";
+  modal.classList.add("active");
 
-  saveData();
-  renderTodayTable();
+  try {
+    await openCamera();
+    setMsg("🔍 قف أمام الكاميرا... جاري التعرف على وجهك", "amber");
+    scheduleScan();
+  } catch (e) {}
 }
 
-// حلقة المسح المستمر
-async function scanLoop(){
-  if(!scanning || !faceReady || videoEl.readyState < 2){
-    if(scanning) requestAnimationFrame(scanLoop);
-    return;
-  }
+// 6) حلقة المسح التلقائي (كل ثانية)
+function scheduleScan() {
+  if (scanTimer) clearTimeout(scanTimer);
+  scanTimer = setTimeout(async () => {
+    if (!currentAction || !stream || videoEl.readyState < 2) {
+      scheduleScan();
+      return;
+    }
+    if (currentAction === "enroll") return; // في التسجيل ننتظر ضغط المستخدم
 
-  const now = performance.now();
-  if(now - lastScanTime > 900 && employees.length > 0){
-    lastScanTime = now;
-    try{
-      const opts = new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.45 });
-      const res = await faceapi.detectSingleFace(videoEl, opts)
-        .withFaceLandmarks()
-        .withFaceDescriptor();
-
-      if(res){
-        const desc = Array.from(res.descriptor);
-        const match = recognizeFace(desc);
-        if(match.emp){
-          processAttendance(match.emp);
-        }else{
-          setBanner("❓ وجه غير مسجل — اضغط تسجيل موظف جديد بالأسفل لحفظه.", "banner-err");
+    try {
+      const desc = await getDescriptor();
+      if (desc) {
+        const emp = findEmployee(desc);
+        if (emp) {
+          finishAttendance(emp, currentAction);
+          return;
+        } else {
+          setMsg("❓ الوجه غير مسجل — قف بشكل أوضح أو سجل الموظف أولاً.", "amber");
         }
       }
-    }catch(e){}
-  }
-  requestAnimationFrame(scanLoop);
+    } catch (e) {}
+    scheduleScan();
+  }, 1000);
 }
 
-// جدول اليوم
-function renderTodayTable(){
+// 7) حفظ الحضور أو الانصراف
+function finishAttendance(emp, action) {
+  stopCamera();
+  const day = todayKey();
+  if (!logs[day]) logs[day] = {};
+  if (!logs[day][emp.name]) {
+    logs[day][emp.name] = { name: emp.name, role: emp.role, checkIn: null, checkOut: null, inTs: null, outTs: null };
+  }
+  const rec = logs[day][emp.name];
+  const timeStr = nowTime();
+
+  if (action === "in") {
+    if (rec.checkIn) {
+      setMsg(`ℹ️ ${emp.name} سجل الحضور مسبقاً اليوم الساعة ${rec.checkIn}`, "amber");
+    } else {
+      rec.checkIn = timeStr;
+      rec.inTs = Date.now();
+      setMsg(`✅ مرحباً ${emp.name} — تم تسجيل الحضور الساعة ${timeStr}`, "green");
+    }
+  } else {
+    if (!rec.checkIn) {
+      setMsg(`⚠️ ${emp.name} لم يسجل الحضور اليوم بعد!`, "red");
+    } else if (rec.checkOut) {
+      setMsg(`ℹ️ ${emp.name} سجل الانصراف مسبقاً الساعة ${rec.checkOut}`, "amber");
+    } else {
+      rec.checkOut = timeStr;
+      rec.outTs = Date.now();
+      const dur = fmtDuration((rec.outTs - rec.inTs) / 1000);
+      setMsg(`✅ مع السلامة ${emp.name} — تم تسجيل الانصراف الساعة ${timeStr} (المدة: ${dur})`, "green");
+    }
+  }
+
+  saveAll();
+  renderTodayTable();
+
+  // إغلاق تلقائي بعد ثانيتين
+  setTimeout(() => {
+    if (currentAction) closeModal();
+  }, 2200);
+}
+
+// 8) تسجيل موظف جديد
+async function startEnrollAction() {
+  if (!faceReady) {
+    alert("⏳ النموذج ما زال يتحمل...");
+    return;
+  }
+  currentAction = "enroll";
+  modalTitle.textContent = "➕ تسجيل وجه موظف جديد";
+  enrollFields.style.display = "block";
+  captureEnrollBtn.style.display = "inline-block";
+  document.getElementById("empName").value = "";
+  document.getElementById("empRole").value = "";
+  modal.classList.add("active");
+
+  try {
+    await openCamera();
+    setMsg("📸 اكتب الاسم ثم اضغط «حفظ هذا الوجه»", "amber");
+  } catch (e) {}
+}
+
+captureEnrollBtn.onclick = async () => {
+  const name = document.getElementById("empName").value.trim();
+  const role = document.getElementById("empRole").value.trim() || "موظف";
+  if (!name) {
+    setMsg("⚠️ اكتب اسم الموظف أولاً.", "amber");
+    return;
+  }
+  setMsg("🔍 جاري قراءة الوجه...");
+  const desc = await getDescriptor();
+  if (!desc) {
+    setMsg("❌ لم يتم اكتشاف وجه واضح. اقترب للإضاءة الجيدة.", "red");
+    return;
+  }
+
+  const existing = employees.find(e => e.name === name);
+  if (existing) {
+    existing.role = role;
+    existing.descriptors.push(desc);
+    existing.descriptors = existing.descriptors.slice(-3);
+  } else {
+    employees.push({ name, role, descriptors: [desc] });
+  }
+  saveAll();
+  renderEmployees();
+  renderTodayTable();
+  setMsg(`✅ تم حفظ وجه ${name} (${role}) بنجاح`, "green");
+  setTimeout(() => closeModal(), 1800);
+};
+
+// 9) رسم الواجهة
+function renderEmployees() {
+  document.getElementById("empCount").textContent = employees.length;
+  const box = document.getElementById("employeesList");
+  if (employees.length === 0) {
+    box.innerHTML = `<span style="font-size:.82rem;color:#9db0c9">لا يوجد موظفون مسجلون بعد.</span>`;
+    return;
+  }
+  box.innerHTML = "";
+  employees.forEach((emp, idx) => {
+    const chip = document.createElement("span");
+    chip.className = "chip";
+    chip.innerHTML = `👤 <b>${emp.name}</b> (${emp.role}) <button>✕</button>`;
+    chip.querySelector("button").onclick = () => {
+      employees.splice(idx, 1);
+      saveAll();
+      renderEmployees();
+      renderTodayTable();
+    };
+    box.appendChild(chip);
+  });
+}
+
+function renderTodayTable() {
   const day = todayKey();
   document.getElementById("todayDate").textContent = day;
-
-  const dayData = dailyLogs[day] || {};
+  const dayData = logs[day] || {};
   const body = document.getElementById("todayBody");
   body.innerHTML = "";
 
   employees.forEach(emp => {
     const rec = dayData[emp.name] || {};
-    let durText = "-";
-    let statusHtml = `<span class="badge-none">لم يحضر</span>`;
-
-    if(rec.checkIn && rec.checkOut && rec.inTs && rec.outTs){
-      durText = fmtDuration((rec.outTs - rec.inTs) / 1000);
-      statusHtml = `<span class="badge-out">انصرف</span>`;
-    }else if(rec.checkIn){
-      durText = "قيد العمل";
-      statusHtml = `<span class="badge-in">حاضر</span>`;
+    let dur = "-";
+    let status = `<span style="color:#ff3b4e">غائب</span>`;
+    if (rec.checkIn && rec.checkOut) {
+      dur = fmtDuration((rec.outTs - rec.inTs) / 1000);
+      status = `<span style="color:#ffb020">انصرف</span>`;
+    } else if (rec.checkIn) {
+      dur = "قيد العمل";
+      status = `<span style="color:#2ee66b">حاضر</span>`;
     }
-
     const tr = document.createElement("tr");
     tr.innerHTML = `
       <td>${emp.name}</td>
       <td>${emp.role}</td>
       <td>${rec.checkIn || "-"}</td>
       <td>${rec.checkOut || "-"}</td>
-      <td>${durText}</td>
-      <td>${statusHtml}</td>
-    `;
+      <td>${dur}</td>
+      <td>${status}</td>`;
     body.appendChild(tr);
   });
 }
@@ -505,19 +525,15 @@ function renderTodayTable(){
 // تصدير CSV
 document.getElementById("exportCsvBtn").onclick = () => {
   const day = todayKey();
-  const dayData = dailyLogs[day] || {};
+  const dayData = logs[day] || {};
   const rows = [["date","name","role","check_in","check_out","total_time"]];
   employees.forEach(emp => {
     const rec = dayData[emp.name] || {};
-    let total = "-";
-    if(rec.inTs && rec.outTs) total = fmtDuration((rec.outTs - rec.inTs)/1000);
-    rows.push([day, emp.name, emp.role, rec.checkIn || "-", rec.checkOut || "-", total]);
+    const dur = (rec.inTs && rec.outTs) ? fmtDuration((rec.outTs - rec.inTs)/1000) : "-";
+    rows.push([day, emp.name, emp.role, rec.checkIn || "-", rec.checkOut || "-", dur]);
   });
-
-  const csv = "\ufeff" + rows.map(r =>
-    r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(",")
-  ).join("\n");
-  const blob = new Blob([csv], {type:"text/csv;charset=utf-8;"});
+  const csv = "\ufeff" + rows.map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -526,46 +542,19 @@ document.getElementById("exportCsvBtn").onclick = () => {
   URL.revokeObjectURL(url);
 };
 
-// نسخة احتياطية / استيراد
-document.getElementById("backupBtn").onclick = () => {
-  const data = { employees, dailyLogs };
-  const blob = new Blob([JSON.stringify(data, null, 2)], {type:"application/json"});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `attendance_backup_${todayKey()}.json`;
-  a.click();
-  URL.revokeObjectURL(url);
-};
-
-document.getElementById("restoreInput").addEventListener("change", (e) => {
-  const file = e.target.files[0];
-  if(!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    try{
-      const data = JSON.parse(reader.result);
-      if(data.employees) employees = data.employees;
-      if(data.dailyLogs) dailyLogs = data.dailyLogs;
-      saveData();
-      renderEmployees();
-      renderTodayTable();
-      alert("✅ تم استيراد النسخة الاحتياطية بنجاح.");
-    }catch(err){
-      alert("❌ ملف النسخة غير صالح.");
-    }
-  };
-  reader.readAsText(file);
-});
-
 document.getElementById("resetDayBtn").onclick = () => {
-  if(!confirm("هل تريد مسح سجل حضور اليوم فقط؟")) return;
-  delete dailyLogs[todayKey()];
-  saveData();
+  if (!confirm("مسح سجل اليوم؟")) return;
+  delete logs[todayKey()];
+  saveAll();
   renderTodayTable();
 };
 
-// تهيئة
+// ربط الأزرار
+document.getElementById("btnCheckIn").onclick = () => startAttendanceAction("in");
+document.getElementById("btnCheckOut").onclick = () => startAttendanceAction("out");
+document.getElementById("btnOpenEnroll").onclick = startEnrollAction;
+document.getElementById("closeModalBtn").onclick = closeModal;
+
 renderEmployees();
 renderTodayTable();
 </script>
