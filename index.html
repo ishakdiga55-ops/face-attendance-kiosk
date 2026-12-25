@@ -2,167 +2,567 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>حضور وانصراف بالوجه — زر واحد فقط</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>نظام الحضور والانصراف الذكي | Pro Attendance</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 
   <script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/dist/face-api.js"></script>
 
   <style>
     :root {
-      --bg: #0b1017; --card: #121a24; --border: #223043;
-      --text: #eaf2ff; --muted: #9db0c9;
-      --green: #2ee66b; --red: #ff3b4e; --amber: #ffb020; --blue: #2f81f7;
+      --bg-0: #060910;
+      --bg-1: #0d1320;
+      --card: rgba(18, 26, 40, 0.82);
+      --card-solid: #121a28;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-glow: rgba(56, 189, 248, 0.35);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --green: #10b981;
+      --green-glow: rgba(16, 185, 129, 0.35);
+      --amber: #f59e0b;
+      --amber-glow: rgba(245, 158, 11, 0.35);
+      --red: #ef4444;
+      --blue: #38bdf8;
+      --purple: #818cf8;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
     body {
-      font-family: "Segoe UI", Tahoma, sans-serif;
-      background: radial-gradient(circle at top, #142235 0%, var(--bg) 55%);
-      color: var(--text); min-height: 100vh; line-height: 1.6;
-    }
-    header {
-      padding: 16px 12px; text-align: center; border-bottom: 1px solid var(--border);
-      background: rgba(11,16,23,.95); position: sticky; top: 0; z-index: 10;
-    }
-    header h1 { font-size: 1.2rem; color: #4da3ff; }
-    header p { font-size: .82rem; color: var(--muted); }
-    main { max-width: 850px; margin: 0 auto; padding: 14px 10px 60px; }
-
-    .status-bar {
-      text-align: center; font-size: .85rem; padding: 10px;
-      border-radius: 12px; margin-bottom: 14px;
-      background: #1b2a3d; color: #8be9fd; border: 1px solid var(--border);
+      font-family: 'Cairo', sans-serif;
+      background:
+        radial-gradient(900px 420px at 85% -10%, rgba(56,189,248,0.14), transparent 60%),
+        radial-gradient(700px 380px at 10% 10%, rgba(129,140,248,0.12), transparent 60%),
+        var(--bg-0);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 70px;
     }
 
-    .big-actions {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;
+    /* ===== Top Navbar ===== */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      background: rgba(6, 9, 16, 0.82);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
     }
-    .action-btn {
-      border: none; border-radius: 18px; padding: 22px 12px; cursor: pointer;
-      font-weight: 800; font-size: 1.1rem; color: #fff;
-      display: flex; flex-direction: column; align-items: center; gap: 8px;
-      box-shadow: 0 8px 20px rgba(0,0,0,.35); transition: transform .1s;
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
     }
-    .action-btn:active { transform: scale(.97); }
-    .btn-in { background: linear-gradient(135deg, #1f9d55, #2ee66b); color: #06210f; }
-    .btn-out { background: linear-gradient(135deg, #c77b08, #ffb020); color: #261800; }
-    .action-btn span.icon { font-size: 2rem; }
-    .action-btn small { font-size: .78rem; opacity: .85; font-weight: 600; }
+    .brand-icon {
+      width: 38px; height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.15rem;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
+    }
+    .brand h1 { font-size: 1rem; font-weight: 800; line-height: 1.2; }
+    .brand span { font-size: 0.72rem; color: var(--muted); display: block; }
 
-    .card {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 16px; padding: 14px; margin-bottom: 14px;
+    .nav-right {
+      display: flex; flex-direction: column; align-items: flex-end; gap: 3px;
     }
-    h2 { font-size: 1.02rem; margin-bottom: 10px; color: #7cc0ff; }
+    .live-clock {
+      font-weight: 800; font-size: 0.95rem; color: var(--blue);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.5px;
+    }
+    .live-date { font-size: 0.72rem; color: var(--muted); }
 
-    /* نافذة الكاميرا المنبثقة */
+    /* ===== Container ===== */
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 14px 12px;
+    }
+
+    /* ===== Status Pill ===== */
+    .status-banner {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 9px 14px;
+      border-radius: 999px;
+      background: rgba(18, 26, 40, 0.85);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #cbd5e1;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+    .status-dot {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: var(--amber);
+      box-shadow: 0 0 10px var(--amber);
+      animation: pulse 1.4s infinite;
+    }
+    .status-dot.ready { background: var(--green); box-shadow: 0 0 10px var(--green); }
+    .status-dot.error { background: var(--red); box-shadow: 0 0 10px var(--red); }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.25); opacity: 0.65; }
+    }
+
+    /* ===== KPI Cards ===== */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 10px;
+      text-align: center;
+      backdrop-filter: blur(10px);
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .kpi:hover { transform: translateY(-2px); border-color: var(--border-glow); }
+    .kpi .num { font-size: 1.45rem; font-weight: 800; line-height: 1.1; }
+    .kpi .lbl { font-size: 0.72rem; color: var(--muted); margin-top: 4px; font-weight: 600; }
+    .kpi.total .num { color: var(--blue); }
+    .kpi.present .num { color: var(--green); }
+    .kpi.left .num { color: var(--amber); }
+    .kpi.absent .num { color: var(--red); }
+
+    /* ===== Main Check-In / Check-Out Hero ===== */
+    .hero-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .hero-btn {
+      position: relative;
+      overflow: hidden;
+      border: none;
+      border-radius: 22px;
+      padding: 22px 16px;
+      cursor: pointer;
+      color: #fff;
+      font-family: inherit;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+    }
+    .hero-btn:active { transform: scale(0.97); }
+
+    .hero-btn.in {
+      background: linear-gradient(145deg, #059669, #10b981 55%, #34d399);
+      box-shadow: 0 12px 32px -8px var(--green-glow), inset 0 1px 0 rgba(255,255,255,0.25);
+    }
+    .hero-btn.out {
+      background: linear-gradient(145deg, #b45309, #f59e0b 55%, #fbbf24);
+      box-shadow: 0 12px 32px -8px var(--amber-glow), inset 0 1px 0 rgba(255,255,255,0.25);
+    }
+    .hero-btn .icon-wrap {
+      width: 52px; height: 52px;
+      border-radius: 16px;
+      background: rgba(0,0,0,0.18);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.7rem;
+    }
+    .hero-btn .title { font-size: 1.25rem; font-weight: 800; letter-spacing: 0.3px; }
+    .hero-btn .sub { font-size: 0.78rem; font-weight: 600; opacity: 0.9; }
+
+    /* ===== Panels ===== */
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 16px;
+      backdrop-filter: blur(10px);
+    }
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .panel-title {
+      font-size: 1rem;
+      font-weight: 800;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .panel-title i { color: var(--blue); font-style: normal; }
+
+    /* ===== Buttons ===== */
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 10px 15px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.83rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.18s;
+      color: #fff;
+    }
+    .btn:hover { filter: brightness(1.1); }
+    .btn:active { transform: scale(0.97); }
+    .btn-green { background: linear-gradient(135deg, #059669, #10b981); }
+    .btn-blue { background: linear-gradient(135deg, #0284c7, #38bdf8); color: #04131f; }
+    .btn-dark { background: #1e293b; color: var(--text); border: 1px solid var(--border); }
+    .btn-red { background: linear-gradient(135deg, #b91c1c, #ef4444); }
+
+    /* ===== Employees Cards ===== */
+    .emp-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .emp-card {
+      background: #0d1523;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: border-color 0.2s;
+    }
+    .emp-card:hover { border-color: var(--border-glow); }
+    .avatar {
+      width: 38px; height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #1e3a8a, #38bdf8);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 1rem; color: #fff;
+      flex-shrink: 0;
+    }
+    .emp-info { flex: 1; min-width: 0; }
+    .emp-name {
+      font-size: 0.86rem; font-weight: 700;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .emp-role { font-size: 0.72rem; color: var(--muted); }
+    .del-btn {
+      width: 26px; height: 26px;
+      border-radius: 8px;
+      border: none;
+      background: rgba(239, 68, 68, 0.15);
+      color: #f87171;
+      cursor: pointer;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .del-btn:hover { background: rgba(239, 68, 68, 0.3); }
+
+    /* ===== Table ===== */
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      min-width: 520px;
+    }
+    th, td {
+      padding: 11px 8px;
+      text-align: center;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+    }
+    th {
+      background: rgba(15, 23, 42, 0.9);
+      color: #94a3b8;
+      font-weight: 700;
+      font-size: 0.76rem;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(56, 189, 248, 0.04); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+    .badge.in { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+    .badge.out { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
+    .badge.absent { background: rgba(239, 68, 68, 0.16); color: #f87171; }
+
+    .empty-state {
+      text-align: center;
+      padding: 22px 10px;
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+
+    /* ===== Camera Modal ===== */
     .modal-overlay {
-      position: fixed; inset: 0; background: rgba(0,0,0,.85);
-      display: none; align-items: center; justify-content: center;
-      z-index: 999; padding: 14px;
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background: rgba(2, 6, 14, 0.88);
+      backdrop-filter: blur(12px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
     }
     .modal-overlay.active { display: flex; }
+
     .modal-box {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 18px; width: 100%; max-width: 420px;
-      padding: 16px; text-align: center; box-shadow: 0 15px 40px rgba(0,0,0,.6);
+      width: 100%;
+      max-width: 420px;
+      background: #0f172a;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 24px;
+      padding: 16px;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.75);
+      animation: modalIn 0.22s ease;
     }
-    .modal-box h3 { font-size: 1.05rem; margin-bottom: 10px; color: #7cc0ff; }
-    .video-wrap {
-      position: relative; width: 100%; border-radius: 14px; overflow: hidden;
-      background: #000; border: 2px solid var(--border); margin-bottom: 10px;
+    @keyframes modalIn {
+      from { transform: translateY(16px) scale(0.97); opacity: 0; }
+      to { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    .modal-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .modal-header h3 { font-size: 0.98rem; font-weight: 800; color: var(--blue); }
+    .modal-close {
+      width: 32px; height: 32px; border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #1e293b; color: var(--text);
+      font-size: 1rem; font-weight: 800; cursor: pointer;
+    }
+
+    .enroll-inputs { display: none; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+    .enroll-inputs.show { display: flex; }
+    .input-pro {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #09101d;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.88rem;
+      outline: none;
+    }
+    .input-pro:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(56,189,248,0.15); }
+
+    .video-frame {
+      position: relative;
+      width: 100%;
       aspect-ratio: 4 / 3;
+      background: #02060d;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
     }
     video {
       width: 100%; height: 100%; object-fit: cover;
-      transform: scaleX(-1); /* مرآة للكاميرا الأمامية */
+      transform: scaleX(-1);
     }
-    .scan-msg {
-      font-size: .92rem; font-weight: 700; padding: 10px;
-      border-radius: 10px; margin-bottom: 10px;
-      background: #0e151f; border: 1px solid var(--border);
-    }
-    .msg-green { color: var(--green); border-color: var(--green); }
-    .msg-red { color: var(--red); border-color: var(--red); }
-    .msg-amber { color: var(--amber); border-color: var(--amber); }
 
-    input[type="text"] {
-      width: 100%; padding: 10px; border-radius: 10px; border: 1px solid var(--border);
-      background: #0e151f; color: var(--text); font-size: .9rem; margin-bottom: 8px;
+    /* إطار المسح المتحرك */
+    .scan-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-    .modal-btns { display: flex; gap: 8px; justify-content: center; margin-top: 8px; }
-    button.small-btn {
-      cursor: pointer; border: none; border-radius: 10px; padding: 9px 16px;
-      font-weight: 700; font-size: .85rem; color: #fff;
+    .face-oval {
+      width: 58%;
+      height: 72%;
+      border: 2.5px dashed rgba(56, 189, 248, 0.85);
+      border-radius: 50%;
+      box-shadow: 0 0 0 999px rgba(2, 6, 14, 0.32);
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.25s;
     }
-    button.close-btn { background: #c53030; }
-    button.primary-btn { background: var(--blue); }
-    button.green-btn { background: #1f9d55; }
+    .face-oval.scanning::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, #38bdf8, transparent);
+      box-shadow: 0 0 12px #38bdf8;
+      animation: scanLine 1.6s linear infinite;
+    }
+    @keyframes scanLine {
+      0% { top: 8%; }
+      50% { top: 90%; }
+      100% { top: 8%; }
+    }
+    .face-oval.success { border-color: var(--green); border-style: solid; }
 
-    table { width: 100%; border-collapse: collapse; font-size: .83rem; margin-top: 6px; }
-    th, td { border: 1px solid var(--border); padding: 8px 6px; text-align: center; }
-    th { background: #0e151f; color: #8be9fd; }
-    .table-scroll { overflow-x: auto; }
-    .chip {
-      display: inline-flex; align-items: center; gap: 6px;
-      background: #0e151f; border: 1px solid var(--border);
-      padding: 5px 10px; border-radius: 999px; margin: 4px; font-size: .8rem;
+    .scan-status {
+      text-align: center;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      background: #09101d;
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+      color: #cbd5e1;
     }
-    .chip button {
-      padding: 2px 7px; font-size: .72rem; background: #c53030;
-      border: none; border-radius: 6px; color: #fff; cursor: pointer;
+    .scan-status.green { color: #34d399; border-color: rgba(16,185,129,0.5); background: rgba(16,185,129,0.08); }
+    .scan-status.amber { color: #fbbf24; border-color: rgba(245,158,11,0.5); background: rgba(245,158,11,0.08); }
+    .scan-status.red { color: #f87171; border-color: rgba(239,68,68,0.5); background: rgba(239,68,68,0.08); }
+
+    .modal-footer {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
     }
-    .top-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-    .top-links button {
-      cursor: pointer; border: none; border-radius: 10px; padding: 8px 12px;
-      font-weight: 700; font-size: .8rem; background: #263649; color: var(--text);
+
+    /* ===== Toast ===== */
+    .toast-container {
+      position: fixed;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1200;
+      width: calc(100% - 28px);
+      max-width: 400px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .toast {
+      padding: 12px 14px;
+      border-radius: 14px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+      animation: toastIn 0.25s ease;
+      text-align: center;
+    }
+    .toast.green { border-color: var(--green); color: #34d399; }
+    .toast.amber { border-color: var(--amber); color: #fbbf24; }
+    .toast.red { border-color: var(--red); color: #f87171; }
+
+    @keyframes toastIn {
+      from { transform: translateY(-10px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    @media (max-width: 560px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .hero-btn { padding: 18px 10px; }
+      .hero-btn .title { font-size: 1.1rem; }
     }
   </style>
 </head>
 <body>
 
-<header>
-  <h1>🕒 جهاز الحضور والانصراف بالوجه</h1>
-  <p>اضغط زر «حضور» أو «انصراف» → تفتح الكاميرا وتمسح وجهك تلقائياً</p>
+<!-- Navbar -->
+<header class="navbar">
+  <div class="brand">
+    <div class="brand-icon">🕒</div>
+    <div>
+      <h1>نظام الحضور الذكي</h1>
+      <span>Face Attendance Kiosk • PRO</span>
+    </div>
+  </div>
+  <div class="nav-right">
+    <div class="live-clock" id="liveClock">00:00:00</div>
+    <div class="live-date" id="liveDate">—</div>
+  </div>
 </header>
 
-<main>
-  <div class="status-bar" id="globalStatus">⏳ جاري تحميل نماذج التعرف على الوجه...</div>
+<div class="toast-container" id="toastContainer"></div>
 
-  <!-- الأزرار الرئيسية الكبيرة -->
-  <div class="big-actions">
-    <button class="action-btn btn-in" id="btnCheckIn">
-      <span class="icon">🟢</span>
-      حضور
-      <small>Check-In</small>
-    </button>
-    <button class="action-btn btn-out" id="btnCheckOut">
-      <span class="icon">🟠</span>
-      انصراف
-      <small>Check-Out</small>
-    </button>
+<main class="container">
+  <!-- Status -->
+  <div class="status-banner">
+    <span class="status-dot" id="statusDot"></span>
+    <span id="globalStatus">جاري تحميل نماذج التعرف على الوجه...</span>
   </div>
 
-  <!-- تسجيل موظف جديد -->
-  <div class="card">
-    <h2>➕ تسجيل موظف جديد (أول مرة فقط)</h2>
-    <div class="top-links">
-      <button id="btnOpenEnroll" style="background:#1f9d55;color:#fff">📸 تسجيل وجه موظف جديد</button>
+  <!-- KPIs -->
+  <section class="kpi-grid">
+    <div class="kpi total">
+      <div class="num" id="kpiTotal">0</div>
+      <div class="lbl">إجمالي الموظفين</div>
     </div>
-    <div style="margin-top:10px;">
-      <strong style="font-size:.85rem;color:#9db0c9">الموظفون المسجلون (<span id="empCount">0</span>):</strong>
-      <div id="employeesList" style="margin-top:6px;"></div>
+    <div class="kpi present">
+      <div class="num" id="kpiPresent">0</div>
+      <div class="lbl">حاضر الآن</div>
     </div>
-  </div>
+    <div class="kpi left">
+      <div class="num" id="kpiLeft">0</div>
+      <div class="lbl">انصرف اليوم</div>
+    </div>
+    <div class="kpi absent">
+      <div class="num" id="kpiAbsent">0</div>
+      <div class="lbl">لم يحضر بعد</div>
+    </div>
+  </section>
 
-  <!-- سجل اليوم -->
-  <div class="card">
-    <h2>📋 سجل اليوم (<span id="todayDate"></span>)</h2>
-    <div class="table-scroll">
+  <!-- Big Check-In / Check-Out -->
+  <section class="hero-actions">
+    <button class="hero-btn in" id="btnCheckIn">
+      <div class="icon-wrap">🟢</div>
+      <div class="title">حضور</div>
+      <div class="sub">Check-In • اضغط لمسح الوجه</div>
+    </button>
+    <button class="hero-btn out" id="btnCheckOut">
+      <div class="icon-wrap">🟠</div>
+      <div class="title">انصراف</div>
+      <div class="sub">Check-Out • اضغط لمسح الوجه</div>
+    </button>
+  </section>
+
+  <!-- Today's Log -->
+  <section class="panel">
+    <div class="panel-head">
+      <div class="panel-title"><i>📋</i> سجل اليوم <span id="todayBadge" style="color:var(--muted);font-size:.8rem;font-weight:600"></span></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-dark" id="exportCsvBtn">⬇️ CSV</button>
+        <button class="btn btn-red" id="resetDayBtn">🗑️ مسح اليوم</button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
       <table>
         <thead>
           <tr>
             <th>الموظف</th>
-            <th>القسم/الوظيفة</th>
+            <th>القسم / الوظيفة</th>
             <th>الحضور</th>
             <th>الانصراف</th>
             <th>مدة العمل</th>
@@ -172,32 +572,47 @@
         <tbody id="todayBody"></tbody>
       </table>
     </div>
-    <div class="top-links" style="margin-top:12px;">
-      <button id="exportCsvBtn">⬇️ تصدير CSV / Excel</button>
-      <button id="resetDayBtn" style="background:#c53030;color:#fff">🗑️ مسح سجل اليوم</button>
+  </section>
+
+  <!-- Employees Management -->
+  <section class="panel">
+    <div class="panel-head">
+      <div class="panel-title"><i>👥</i> الموظفون المسجلون (<span id="empCount">0</span>)</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-green" id="btnOpenEnroll">📸 تسجيل موظف جديد</button>
+        <button class="btn btn-dark" id="backupBtn">💾 نسخة JSON</button>
+        <label class="btn btn-dark" for="restoreInput">📂 استيراد</label>
+        <input id="restoreInput" type="file" accept="application/json" style="display:none" />
+      </div>
     </div>
-  </div>
+    <div class="emp-grid" id="employeesList"></div>
+  </section>
 </main>
 
-<!-- نافذة الكاميرا المشتركة -->
+<!-- Camera Modal -->
 <div class="modal-overlay" id="cameraModal">
   <div class="modal-box">
-    <h3 id="modalTitle">مسح الوجه</h3>
-
-    <div id="enrollFields" style="display:none;">
-      <input type="text" id="empName" placeholder="اسم الموظف (مثال: أحمد)" />
-      <input type="text" id="empRole" placeholder="القسم / الوظيفة (مثال: المحاسبة)" />
+    <div class="modal-header">
+      <h3 id="modalTitle">مسح الوجه</h3>
+      <button class="modal-close" id="closeModalBtn">✕</button>
     </div>
 
-    <div class="video-wrap">
+    <div class="enroll-inputs" id="enrollFields">
+      <input type="text" class="input-pro" id="empName" placeholder="اسم الموظف (مثال: إسحاق)" />
+      <input type="text" class="input-pro" id="empRole" placeholder="القسم / الوظيفة (مثال: محاسب)" />
+    </div>
+
+    <div class="video-frame">
       <video id="videoEl" playsinline muted autoplay></video>
+      <div class="scan-overlay">
+        <div class="face-oval scanning" id="faceOval"></div>
+      </div>
     </div>
 
-    <div class="scan-msg" id="scanMsg">جاري تشغيل الكاميرا...</div>
+    <div class="scan-status" id="scanMsg">جاري تشغيل الكاميرا...</div>
 
-    <div class="modal-btns">
-      <button id="captureEnrollBtn" class="green-btn small-btn" style="display:none;">📸 حفظ هذا الوجه</button>
-      <button id="closeModalBtn" class="close-btn small-btn">إغلاق</button>
+    <div class="modal-footer">
+      <button id="captureEnrollBtn" class="btn btn-green" style="display:none;">📸 حفظ هذا الوجه</button>
     </div>
   </div>
 </div>
@@ -210,14 +625,17 @@ const modalTitle = document.getElementById("modalTitle");
 const scanMsg = document.getElementById("scanMsg");
 const enrollFields = document.getElementById("enrollFields");
 const captureEnrollBtn = document.getElementById("captureEnrollBtn");
+const faceOval = document.getElementById("faceOval");
 const globalStatus = document.getElementById("globalStatus");
+const statusDot = document.getElementById("statusDot");
+const toastContainer = document.getElementById("toastContainer");
 
 let faceReady = false;
 let stream = null;
-let currentAction = null; // 'in' | 'out' | 'enroll'
+let currentAction = null;
 let scanTimer = null;
 
-// تخزين محلي
+// الحفاظ على نفس مفاتيح التخزين حتى لا تضيع بياناتك الحالية (اسحاق)
 let employees = JSON.parse(localStorage.getItem("kiosk_simple_employees") || "[]");
 let logs = JSON.parse(localStorage.getItem("kiosk_simple_logs") || "{}");
 
@@ -241,36 +659,56 @@ function fmtDuration(sec) {
   const s = String(sec % 60).padStart(2, "0");
   return `${h}:${m}:${s}`;
 }
-function setMsg(text, type = "") {
+function setScanMsg(text, type = "") {
   scanMsg.textContent = text;
-  scanMsg.className = "scan-msg " + (type ? "msg-" + type : "");
+  scanMsg.className = "scan-status " + type;
+}
+function showToast(text, type = "green") {
+  const el = document.createElement("div");
+  el.className = "toast " + type;
+  el.textContent = text;
+  toastContainer.appendChild(el);
+  setTimeout(() => el.remove(), 3200);
 }
 
-// 1) تحميل النموذج
+// ساعة حية
+function updateClock() {
+  const d = new Date();
+  document.getElementById("liveClock").textContent = d.toTimeString().slice(0, 8);
+  document.getElementById("liveDate").textContent = todayKey();
+  document.getElementById("todayBadge").textContent = `(${todayKey()})`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// تحميل النموذج
 async function loadModels() {
   try {
+    globalStatus.textContent = "جاري تحميل نماذج التعرف على الوجه...";
+    statusDot.className = "status-dot";
     await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
     await faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL);
     await faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL);
     faceReady = true;
-    globalStatus.textContent = "✅ النظام جاهز — اضغط «حضور» أو «انصراف» أو «تسجيل موظف جديد»";
-    globalStatus.style.color = "#2ee66b";
+    statusDot.className = "status-dot ready";
+    globalStatus.textContent = "النظام جاهز — اضغط «حضور» أو «انصراف» أو «تسجيل موظف جديد»";
   } catch (e) {
-    globalStatus.textContent = "❌ فشل تحميل النموذج: " + e.message;
-    globalStatus.style.color = "#ff3b4e";
+    statusDot.className = "status-dot error";
+    globalStatus.textContent = "فشل تحميل النموذج: " + e.message;
+    showToast("فشل تحميل النموذج، تحقق من الإنترنت", "red");
   }
 }
 loadModels();
 
-// 2) فتح الكاميرا مباشرة
+// الكاميرا
 async function openCamera() {
   stopCamera();
-  setMsg("⏳ جاري فتح الكاميرا...");
+  setScanMsg("⏳ جاري فتح الكاميرا...");
   try {
-    // نحاول الكاميرا الأمامية أولاً ثم أي كاميرا متاحة
     try {
       stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "user" }, audio: false
+        video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false
       });
     } catch {
       stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
@@ -279,9 +717,9 @@ async function openCamera() {
     await videoEl.play();
   } catch (err) {
     let reason = err.message || "خطأ غير معروف";
-    if (err.name === "NotAllowedError") reason = "تم رفض إذن الكاميرا من المتصفح. اضغط على القفل 🔒 بجانب الرابط واسمح بالكاميرا.";
+    if (err.name === "NotAllowedError") reason = "تم رفض إذن الكاميرا. اضغط القفل 🔒 بجانب الرابط واسمح بالكاميرا.";
     if (err.name === "NotFoundError") reason = "لا توجد كاميرا متاحة على الجهاز.";
-    setMsg("❌ " + reason, "red");
+    setScanMsg("❌ " + reason, "red");
     throw err;
   }
 }
@@ -298,10 +736,11 @@ function stopCamera() {
 function closeModal() {
   stopCamera();
   modal.classList.remove("active");
+  faceOval.classList.remove("success");
   currentAction = null;
 }
 
-// 3) استخراج بصمة الوجه
+// بصمة الوجه
 async function getDescriptor() {
   const opts = new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.45 });
   const res = await faceapi.detectSingleFace(videoEl, opts)
@@ -310,7 +749,6 @@ async function getDescriptor() {
   return res ? Array.from(res.descriptor) : null;
 }
 
-// 4) التعرف على الوجه
 function findEmployee(descriptor) {
   let bestEmp = null;
   let bestDist = 99;
@@ -329,31 +767,31 @@ function findEmployee(descriptor) {
   return (bestEmp && bestDist <= MATCH_THRESHOLD) ? bestEmp : null;
 }
 
-// 5) بدء عملية الحضور أو الانصراف
+// بدء الحضور / الانصراف
 async function startAttendanceAction(action) {
   if (!faceReady) {
-    alert("⏳ النموذج ما زال يتحمل، انتظر لحظة.");
+    showToast("النموذج ما زال يتحمل، انتظر لحظة", "amber");
     return;
   }
   if (employees.length === 0) {
-    alert("⚠️ لا يوجد موظفون مسجلون بعد. اضغط «تسجيل وجه موظف جديد» أولاً.");
+    showToast("لا يوجد موظفون مسجلون بعد! سجّل موظفاً أولاً", "amber");
     return;
   }
 
   currentAction = action;
-  modalTitle.textContent = action === "in" ? "🟢 مسح الوجه لتسجيل الحضور" : "🟠 مسح الوجه لتسجيل الانصراف";
-  enrollFields.style.display = "none";
+  modalTitle.textContent = action === "in" ? "🟢 مسح الوجه — تسجيل الحضور" : "🟠 مسح الوجه — تسجيل الانصراف";
+  enrollFields.classList.remove("show");
   captureEnrollBtn.style.display = "none";
+  faceOval.className = "face-oval scanning";
   modal.classList.add("active");
 
   try {
     await openCamera();
-    setMsg("🔍 قف أمام الكاميرا... جاري التعرف على وجهك", "amber");
+    setScanMsg("🔍 قف أمام الكاميرا داخل الإطار... جاري التعرف", "amber");
     scheduleScan();
   } catch (e) {}
 }
 
-// 6) حلقة المسح التلقائي (كل ثانية)
 function scheduleScan() {
   if (scanTimer) clearTimeout(scanTimer);
   scanTimer = setTimeout(async () => {
@@ -361,7 +799,7 @@ function scheduleScan() {
       scheduleScan();
       return;
     }
-    if (currentAction === "enroll") return; // في التسجيل ننتظر ضغط المستخدم
+    if (currentAction === "enroll") return;
 
     try {
       const desc = await getDescriptor();
@@ -371,72 +809,83 @@ function scheduleScan() {
           finishAttendance(emp, currentAction);
           return;
         } else {
-          setMsg("❓ الوجه غير مسجل — قف بشكل أوضح أو سجل الموظف أولاً.", "amber");
+          setScanMsg("❓ الوجه غير مسجل — اقترب قليلاً أو سجّل الموظف أولاً", "amber");
         }
       }
     } catch (e) {}
     scheduleScan();
-  }, 1000);
+  }, 900);
 }
 
-// 7) حفظ الحضور أو الانصراف
 function finishAttendance(emp, action) {
   stopCamera();
+  faceOval.classList.remove("scanning");
+  faceOval.classList.add("success");
+
   const day = todayKey();
   if (!logs[day]) logs[day] = {};
   if (!logs[day][emp.name]) {
-    logs[day][emp.name] = { name: emp.name, role: emp.role, checkIn: null, checkOut: null, inTs: null, outTs: null };
+    logs[day][emp.name] = {
+      name: emp.name, role: emp.role,
+      checkIn: null, checkOut: null,
+      inTs: null, outTs: null
+    };
   }
   const rec = logs[day][emp.name];
   const timeStr = nowTime();
 
   if (action === "in") {
     if (rec.checkIn) {
-      setMsg(`ℹ️ ${emp.name} سجل الحضور مسبقاً اليوم الساعة ${rec.checkIn}`, "amber");
+      setScanMsg(`ℹ️ ${emp.name} سجّل الحضور مسبقاً اليوم الساعة ${rec.checkIn}`, "amber");
+      showToast(`${emp.name} حاضر مسبقاً (${rec.checkIn})`, "amber");
     } else {
       rec.checkIn = timeStr;
       rec.inTs = Date.now();
-      setMsg(`✅ مرحباً ${emp.name} — تم تسجيل الحضور الساعة ${timeStr}`, "green");
+      setScanMsg(`✅ مرحباً ${emp.name} — تم تسجيل الحضور الساعة ${timeStr}`, "green");
+      showToast(`تم تسجيل حضور ${emp.name} بنجاح`, "green");
     }
   } else {
     if (!rec.checkIn) {
-      setMsg(`⚠️ ${emp.name} لم يسجل الحضور اليوم بعد!`, "red");
+      setScanMsg(`⚠️ ${emp.name} لم يسجل الحضور اليوم بعد!`, "red");
+      showToast(`${emp.name} لم يسجل الحضور بعد`, "red");
     } else if (rec.checkOut) {
-      setMsg(`ℹ️ ${emp.name} سجل الانصراف مسبقاً الساعة ${rec.checkOut}`, "amber");
+      setScanMsg(`ℹ️ ${emp.name} سجّل الانصراف مسبقاً الساعة ${rec.checkOut}`, "amber");
+      showToast(`${emp.name} انصرف مسبقاً (${rec.checkOut})`, "amber");
     } else {
       rec.checkOut = timeStr;
       rec.outTs = Date.now();
       const dur = fmtDuration((rec.outTs - rec.inTs) / 1000);
-      setMsg(`✅ مع السلامة ${emp.name} — تم تسجيل الانصراف الساعة ${timeStr} (المدة: ${dur})`, "green");
+      setScanMsg(`✅ مع السلامة ${emp.name} — الانصراف ${timeStr} (المدة: ${dur})`, "green");
+      showToast(`تم تسجيل انصراف ${emp.name} — المدة ${dur}`, "green");
     }
   }
 
   saveAll();
-  renderTodayTable();
+  renderAll();
 
-  // إغلاق تلقائي بعد ثانيتين
   setTimeout(() => {
     if (currentAction) closeModal();
-  }, 2200);
+  }, 2000);
 }
 
-// 8) تسجيل موظف جديد
+// تسجيل موظف جديد
 async function startEnrollAction() {
   if (!faceReady) {
-    alert("⏳ النموذج ما زال يتحمل...");
+    showToast("النموذج ما زال يتحمل...", "amber");
     return;
   }
   currentAction = "enroll";
-  modalTitle.textContent = "➕ تسجيل وجه موظف جديد";
-  enrollFields.style.display = "block";
-  captureEnrollBtn.style.display = "inline-block";
+  modalTitle.textContent = "📸 تسجيل وجه موظف جديد";
+  enrollFields.classList.add("show");
+  captureEnrollBtn.style.display = "inline-flex";
   document.getElementById("empName").value = "";
   document.getElementById("empRole").value = "";
+  faceOval.className = "face-oval scanning";
   modal.classList.add("active");
 
   try {
     await openCamera();
-    setMsg("📸 اكتب الاسم ثم اضغط «حفظ هذا الوجه»", "amber");
+    setScanMsg("📸 اكتب الاسم ثم اضغط «حفظ هذا الوجه»", "amber");
   } catch (e) {}
 }
 
@@ -444,13 +893,13 @@ captureEnrollBtn.onclick = async () => {
   const name = document.getElementById("empName").value.trim();
   const role = document.getElementById("empRole").value.trim() || "موظف";
   if (!name) {
-    setMsg("⚠️ اكتب اسم الموظف أولاً.", "amber");
+    setScanMsg("⚠️ اكتب اسم الموظف أولاً", "amber");
     return;
   }
-  setMsg("🔍 جاري قراءة الوجه...");
+  setScanMsg("🔍 جاري قراءة الوجه...");
   const desc = await getDescriptor();
   if (!desc) {
-    setMsg("❌ لم يتم اكتشاف وجه واضح. اقترب للإضاءة الجيدة.", "red");
+    setScanMsg("❌ لم يتم اكتشاف وجه واضح. اقترب وأضئ الوجه", "red");
     return;
   }
 
@@ -463,63 +912,96 @@ captureEnrollBtn.onclick = async () => {
     employees.push({ name, role, descriptors: [desc] });
   }
   saveAll();
-  renderEmployees();
-  renderTodayTable();
-  setMsg(`✅ تم حفظ وجه ${name} (${role}) بنجاح`, "green");
-  setTimeout(() => closeModal(), 1800);
+  renderAll();
+  faceOval.classList.remove("scanning");
+  faceOval.classList.add("success");
+  setScanMsg(`✅ تم حفظ وجه ${name} (${role}) بنجاح`, "green");
+  showToast(`تم تسجيل الموظف ${name}`, "green");
+  setTimeout(() => closeModal(), 1600);
 };
 
-// 9) رسم الواجهة
+// واجهة العرض
 function renderEmployees() {
   document.getElementById("empCount").textContent = employees.length;
   const box = document.getElementById("employeesList");
   if (employees.length === 0) {
-    box.innerHTML = `<span style="font-size:.82rem;color:#9db0c9">لا يوجد موظفون مسجلون بعد.</span>`;
+    box.innerHTML = `<div class="empty-state" style="grid-column:1/-1">لا يوجد موظفون مسجلون بعد — اضغط «تسجيل موظف جديد».</div>`;
     return;
   }
   box.innerHTML = "";
   employees.forEach((emp, idx) => {
-    const chip = document.createElement("span");
-    chip.className = "chip";
-    chip.innerHTML = `👤 <b>${emp.name}</b> (${emp.role}) <button>✕</button>`;
-    chip.querySelector("button").onclick = () => {
+    const card = document.createElement("div");
+    card.className = "emp-card";
+    const initial = (emp.name || "?").trim().charAt(0);
+    card.innerHTML = `
+      <div class="avatar">${initial}</div>
+      <div class="emp-info">
+        <div class="emp-name">${emp.name}</div>
+        <div class="emp-role">${emp.role || "موظف"}</div>
+      </div>
+      <button class="del-btn" title="حذف">✕</button>
+    `;
+    card.querySelector(".del-btn").onclick = () => {
+      if (!confirm(`حذف الموظف ${emp.name}؟`)) return;
       employees.splice(idx, 1);
       saveAll();
-      renderEmployees();
-      renderTodayTable();
+      renderAll();
+      showToast(`تم حذف ${emp.name}`, "amber");
     };
-    box.appendChild(chip);
+    box.appendChild(card);
   });
 }
 
 function renderTodayTable() {
   const day = todayKey();
-  document.getElementById("todayDate").textContent = day;
   const dayData = logs[day] || {};
   const body = document.getElementById("todayBody");
   body.innerHTML = "";
 
-  employees.forEach(emp => {
-    const rec = dayData[emp.name] || {};
-    let dur = "-";
-    let status = `<span style="color:#ff3b4e">غائب</span>`;
-    if (rec.checkIn && rec.checkOut) {
-      dur = fmtDuration((rec.outTs - rec.inTs) / 1000);
-      status = `<span style="color:#ffb020">انصرف</span>`;
-    } else if (rec.checkIn) {
-      dur = "قيد العمل";
-      status = `<span style="color:#2ee66b">حاضر</span>`;
-    }
-    const tr = document.createElement("tr");
-    tr.innerHTML = `
-      <td>${emp.name}</td>
-      <td>${emp.role}</td>
-      <td>${rec.checkIn || "-"}</td>
-      <td>${rec.checkOut || "-"}</td>
-      <td>${dur}</td>
-      <td>${status}</td>`;
-    body.appendChild(tr);
-  });
+  let presentCount = 0, leftCount = 0, absentCount = 0;
+
+  if (employees.length === 0) {
+    body.innerHTML = `<tr><td colspan="6" class="empty-state">لا يوجد موظفون بعد.</td></tr>`;
+  } else {
+    employees.forEach(emp => {
+      const rec = dayData[emp.name] || {};
+      let dur = "—";
+      let statusHtml = `<span class="badge absent">غائب</span>`;
+
+      if (rec.checkIn && rec.checkOut && rec.inTs && rec.outTs) {
+        dur = fmtDuration((rec.outTs - rec.inTs) / 1000);
+        statusHtml = `<span class="badge out">انصرف</span>`;
+        leftCount++;
+      } else if (rec.checkIn) {
+        dur = "قيد العمل";
+        statusHtml = `<span class="badge in">حاضر</span>`;
+        presentCount++;
+      } else {
+        absentCount++;
+      }
+
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td style="font-weight:700">${emp.name}</td>
+        <td>${emp.role || "موظف"}</td>
+        <td>${rec.checkIn || "—"}</td>
+        <td>${rec.checkOut || "—"}</td>
+        <td style="font-variant-numeric:tabular-nums">${dur}</td>
+        <td>${statusHtml}</td>
+      `;
+      body.appendChild(tr);
+    });
+  }
+
+  document.getElementById("kpiTotal").textContent = employees.length;
+  document.getElementById("kpiPresent").textContent = presentCount;
+  document.getElementById("kpiLeft").textContent = leftCount;
+  document.getElementById("kpiAbsent").textContent = absentCount;
+}
+
+function renderAll() {
+  renderEmployees();
+  renderTodayTable();
 }
 
 // تصدير CSV
@@ -540,23 +1022,56 @@ document.getElementById("exportCsvBtn").onclick = () => {
   a.download = `attendance_${day}.csv`;
   a.click();
   URL.revokeObjectURL(url);
+  showToast("تم تصدير ملف CSV بنجاح", "green");
 };
+
+// نسخة احتياطية JSON
+document.getElementById("backupBtn").onclick = () => {
+  const data = { employees, logs, exportedAt: new Date().toISOString() };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `attendance_backup_${todayKey()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast("تم تنزيل النسخة الاحتياطية", "green");
+};
+
+document.getElementById("restoreInput").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      if (data.employees) employees = data.employees;
+      if (data.logs) logs = data.logs;
+      saveAll();
+      renderAll();
+      showToast("تم استيراد النسخة الاحتياطية بنجاح", "green");
+    } catch {
+      showToast("ملف النسخة غير صالح", "red");
+    }
+  };
+  reader.readAsText(file);
+});
 
 document.getElementById("resetDayBtn").onclick = () => {
-  if (!confirm("مسح سجل اليوم؟")) return;
+  if (!confirm("هل تريد مسح سجل حضور اليوم فقط؟")) return;
   delete logs[todayKey()];
   saveAll();
-  renderTodayTable();
+  renderAll();
+  showToast("تم مسح سجل اليوم", "amber");
 };
 
-// ربط الأزرار
+// الأحداث
 document.getElementById("btnCheckIn").onclick = () => startAttendanceAction("in");
 document.getElementById("btnCheckOut").onclick = () => startAttendanceAction("out");
 document.getElementById("btnOpenEnroll").onclick = startEnrollAction;
 document.getElementById("closeModalBtn").onclick = closeModal;
 
-renderEmployees();
-renderTodayTable();
+renderAll();
 </script>
 </body>
 </html>
