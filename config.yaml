@@ -1,0 +1,4 @@
+face:
+  model_dir: "models"
+  db_path: "faces_db/embeddings.json"
+  match_threshold: 0.363
