@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>لوحة إدارة الحضور | Admin</title>
+  <title>لوحة إدارة الحضور | Admin Pro</title>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./supabase-config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/dist/face-api.js"></script>
   <style>
     :root {
       --bg-0:#060910; --card:rgba(18,26,40,.82); --border:rgba(148,163,184,.16);
@@ -16,11 +17,11 @@
     body{
       font-family:'Cairo',sans-serif;
       background:radial-gradient(900px 420px at 85% -10%, rgba(56,189,248,.14), transparent 60%), var(--bg-0);
-      color:var(--text); min-height:100vh; padding-bottom:50px;
+      color:var(--text); min-height:100vh; padding-bottom:60px;
     }
     .navbar{
-      position:sticky; top:0; z-index:50; display:flex; align-items:center; justify-content:space-between; gap:10px;
-      padding:10px 12px; background:rgba(6,9,16,.86); backdrop-filter:blur(16px);
+      position:sticky; top:0; z-index:50; display:flex; align-items:center; justify-content:space-between;
+      gap:10px; padding:10px 12px; background:rgba(6,9,16,.86); backdrop-filter:blur(16px);
       border-bottom:1px solid var(--border);
     }
     .brand{display:flex;align-items:center;gap:9px}
@@ -39,7 +40,6 @@
     .panel{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:13px;margin-bottom:14px;backdrop-filter:blur(10px)}
     .panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap}
     .panel-title{font-size:.94rem;font-weight:800;display:flex;align-items:center;gap:6px}
-    .panel-title i{color:var(--blue);font-style:normal}
     .btn{border:none;border-radius:11px;padding:8px 12px;font-family:inherit;font-weight:700;font-size:.78rem;cursor:pointer;display:inline-flex;align-items:center;gap:5px;color:#fff}
     .btn-green{background:linear-gradient(135deg,#059669,#10b981)}
     .btn-dark{background:#1e293b;color:var(--text);border:1px solid var(--border)}
@@ -56,13 +56,18 @@
     th,td{padding:10px 7px;text-align:center;border-bottom:1px solid rgba(148,163,184,.1)}
     th{background:rgba(15,23,42,.92);color:#94a3b8;font-weight:700;font-size:.74rem}
     tr:last-child td{border-bottom:none}
-    tr:hover td{background:rgba(56,189,248,.04)}
-    .empty-state{text-align:center;padding:20px 10px;color:var(--muted);font-size:.82rem}
-    .scan-status{text-align:center;padding:9px 11px;border-radius:11px;font-size:.82rem;font-weight:700;background:#09101d;border:1px solid var(--border);color:#cbd5e1}
+    .empty-state{text-align:center;padding:18px 10px;color:var(--muted);font-size:.82rem}
+    .scan-status{text-align:center;padding:9px 11px;border-radius:11px;font-size:.82rem;font-weight:700;background:#09101d;border:1px solid var(--border);color:#cbd5e1;margin-top:8px}
     .scan-status.green{color:#34d399;border-color:rgba(16,185,129,.5)}
     .scan-status.red{color:#f87171;border-color:rgba(239,68,68,.5)}
     .scan-status.amber{color:#fbbf24;border-color:rgba(245,158,11,.5)}
-    @media(max-width:560px){.kpi-grid{grid-template-columns:repeat(2,1fr)}}
+
+    .enroll-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .video-box{position:relative;width:100%;aspect-ratio:4/3;background:#02060d;border-radius:14px;overflow:hidden;border:1px solid var(--border);margin-top:8px}
+    .video-box video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+    .scan-frame{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+    .scan-frame .oval{width:58%;height:72%;border:2px dashed var(--blue);border-radius:50%;box-shadow:0 0 0 999px rgba(2,6,14,.3)}
+    @media(max-width:680px){.enroll-grid{grid-template-columns:1fr}.kpi-grid{grid-template-columns:repeat(2,1fr)}}
   </style>
 </head>
 <body>
@@ -72,29 +77,31 @@
     <div class="brand-icon">🛠️</div>
     <div>
       <h1>لوحة إدارة الحضور</h1>
-      <span>Face Attendance • Admin Cloud</span>
+      <span>Admin Dashboard • Cloud PRO</span>
     </div>
   </div>
   <div class="nav-right" id="userBox" style="display:none">
     <div class="user-email" id="userEmail"></div>
     <div class="mini-actions">
-      <a class="mini-btn" href="./index.html">📷 الكاشف</a>
+      <a class="mini-btn" href="./index.html">📷 شاشة الكاشف</a>
       <button class="mini-btn" id="logoutBtn">🚪 خروج</button>
     </div>
   </div>
 </header>
 
 <main class="container">
+  <!-- Login View -->
   <div id="loginView" class="panel" style="max-width:420px;margin:24px auto">
-    <h2 style="margin-bottom:10px;font-size:1.05rem">🛠️ دخول إداري</h2>
+    <h2 style="margin-bottom:10px;font-size:1.05rem">🛠️ دخول المدير</h2>
     <div style="display:flex;flex-direction:column;gap:8px">
       <input id="email" type="email" class="input-pro" placeholder="البريد الإلكتروني للمدير" />
       <input id="password" type="password" class="input-pro" placeholder="كلمة المرور" />
       <button id="loginBtn" class="btn btn-green" style="width:100%;justify-content:center">دخول</button>
     </div>
-    <div id="loginMsg" class="scan-status" style="margin-top:10px">أدخل بيانات حساب المدير</div>
+    <div id="loginMsg" class="scan-status">أدخل بيانات حساب المدير</div>
   </div>
 
+  <!-- Dashboard View -->
   <div id="dashView" style="display:none">
     <section class="kpi-grid">
       <div class="kpi total"><div class="num" id="kpiTotal">0</div><div class="lbl">الموظفون</div></div>
@@ -103,10 +110,38 @@
       <div class="kpi absent"><div class="num" id="kpiAbsent">0</div><div class="lbl">لم يحضر اليوم</div></div>
     </section>
 
+    <!-- Enroll New Employee (Admin Only) -->
     <section class="panel">
       <div class="panel-head">
-        <div class="panel-title"><i>👥</i> الموظفون (<span id="empCount">0</span>)</div>
-        <button class="btn btn-dark" id="refreshBtn">🔄 تحديث</button>
+        <div class="panel-title">📸 تسجيل موظف جديد (بصمة الوجه)</div>
+      </div>
+      <div class="enroll-grid">
+        <div>
+          <input id="newName" class="input-pro" placeholder="اسم الموظف (مثال: إسحاق)" style="margin-bottom:8px" />
+          <input id="newRole" class="input-pro" placeholder="الوظيفة / القسم (مثال: محاسب)" style="margin-bottom:8px" />
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button id="startCamBtn" class="btn btn-dark">📷 تشغيل الكاميرا</button>
+            <button id="captureBtn" class="btn btn-green">📸 حفظ الوجه</button>
+          </div>
+          <div id="enrollMsg" class="scan-status">شغّل الكاميرا ثم أدخل الاسم واضغط حفظ الوجه</div>
+        </div>
+        <div class="video-box">
+          <video id="enrollVideo" playsinline muted autoplay></video>
+          <div class="scan-frame"><div class="oval"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Employees Table -->
+    <section class="panel">
+      <div class="panel-head">
+        <div class="panel-title">👥 الموظفون (<span id="empCount">0</span>)</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn btn-dark" id="refreshBtn">🔄 تحديث</button>
+          <button class="btn btn-dark" id="backupBtn">💾 نسخة JSON</button>
+          <label class="btn btn-dark" for="restoreInput">📂 استيراد JSON</label>
+          <input id="restoreInput" type="file" accept="application/json" style="display:none" />
+        </div>
       </div>
       <div class="table-wrap">
         <table>
@@ -118,9 +153,10 @@
       </div>
     </section>
 
+    <!-- Attendance Logs -->
     <section class="panel">
       <div class="panel-head">
-        <div class="panel-title"><i>📋</i> سجل الحضور</div>
+        <div class="panel-title">📋 سجل الحضور</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
           <input type="date" class="input-pro" id="fromDate" style="width:auto" />
           <input type="date" class="input-pro" id="toDate" style="width:auto" />
@@ -141,6 +177,7 @@
 </main>
 
 <script>
+const MODEL_URL = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/model";
 const sb = (window.supabase && window.SUPABASE_URL && window.SUPABASE_ANON_KEY && !window.SUPABASE_URL.includes("YOUR_"))
   ? window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY)
   : null;
@@ -154,10 +191,13 @@ const empBody = document.getElementById("empBody");
 const logBody = document.getElementById("logBody");
 const fromDate = document.getElementById("fromDate");
 const toDate = document.getElementById("toDate");
+const enrollVideo = document.getElementById("enrollVideo");
+const enrollMsg = document.getElementById("enrollMsg");
 
 let employeesData = [];
 let logsData = [];
-let currentUser = null;
+let camStream = null;
+let faceReady = false;
 
 function todayKey(){
   const d = new Date();
@@ -169,10 +209,78 @@ function dateDaysAgo(n){
 }
 function fmtDuration(sec){
   sec = Math.max(0, Math.floor(sec));
-  const h = String(Math.floor(sec/3600)).padStart(2,"0");
-  const m = String(Math.floor((sec%3600)/60)).padStart(2,"0");
-  const s = String(sec%60).padStart(2,"0");
-  return `${h}:${m}:${s}`;
+  return String(Math.floor(sec/3600)).padStart(2,"0")+":"+String(Math.floor((sec%3600)/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0");
+}
+
+async function loadFaceModels(){
+  try {
+    await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
+    await faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL);
+    await faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL);
+    faceReady = true;
+  } catch(e){ console.warn("face-api load error", e); }
+}
+
+async function startAdminCamera(){
+  try {
+    if (camStream) camStream.getTracks().forEach(t => t.stop());
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+    enrollVideo.srcObject = camStream;
+    await enrollVideo.play();
+    enrollMsg.textContent = "✅ الكاميرا جاهزة — اضغط «حفظ الوجه»";
+    enrollMsg.className = "scan-status green";
+  } catch(err) {
+    enrollMsg.textContent = "❌ تعذر فتح الكاميرا: " + err.message;
+    enrollMsg.className = "scan-status red";
+  }
+}
+
+async function captureAndEnroll(){
+  const name = document.getElementById("newName").value.trim();
+  const role = document.getElementById("newRole").value.trim() || "موظف";
+  if (!name) { enrollMsg.textContent = "⚠️ اكتب اسم الموظف أولاً"; enrollMsg.className = "scan-status amber"; return; }
+  if (!faceReady) { enrollMsg.textContent = "⏳ نماذج الوجه ما زالت تتحمل"; enrollMsg.className = "scan-status amber"; return; }
+  if (!camStream || enrollVideo.readyState < 2) { enrollMsg.textContent = "⚠️ شغّل الكاميرا أولاً"; enrollMsg.className = "scan-status amber"; return; }
+
+  enrollMsg.textContent = "🔍 جاري قراءة الوجه وحفظ البصمة...";
+  enrollMsg.className = "scan-status amber";
+
+  try {
+    const opts = new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.45 });
+    const res = await faceapi.detectSingleFace(enrollVideo, opts).withFaceLandmarks().withFaceDescriptor();
+    if (!res) {
+      enrollMsg.textContent = "❌ لم يتم اكتشاف وجه واضح. اقترب قليلاً";
+      enrollMsg.className = "scan-status red";
+      return;
+    }
+    const newDesc = Array.from(res.descriptor);
+
+    // جلب البصمات السابقة إن وجدت لنفس الاسم
+    const existingRes = await sb.from("employees").select("descriptors").eq("name", name).maybeSingle();
+    let descs = existingRes && existingRes.data && Array.isArray(existingRes.data.descriptors)
+      ? existingRes.data.descriptors
+      : [];
+    descs.push(newDesc);
+    descs = descs.slice(-3);
+
+    const { error } = await sb.from("employees").upsert({
+      name,
+      role,
+      descriptors: descs,
+      updated_at: new Date().toISOString()
+    }, { onConflict: "name" });
+
+    if (error) throw error;
+
+    enrollMsg.textContent = `✅ تم حفظ وجه ${name} (${role}) في السحابة بنجاح`;
+    enrollMsg.className = "scan-status green";
+    document.getElementById("newName").value = "";
+    document.getElementById("newRole").value = "";
+    await refreshAll();
+  } catch (e) {
+    enrollMsg.textContent = "❌ خطأ: " + (e.message || e);
+    enrollMsg.className = "scan-status red";
+  }
 }
 
 function showLogin(){
@@ -236,7 +344,7 @@ function renderEmployees(){
   }
   employeesData.forEach(emp => {
     const tr = document.createElement("tr");
-    const created = emp.created_at ? emp.created_at.slice(0, 10) : "-";
+    const created = emp.created_at ? emp.created_at.slice(0,10) : "-";
     const descCount = Array.isArray(emp.descriptors) ? emp.descriptors.length : 0;
     tr.innerHTML = `
       <td style="font-weight:700">${emp.name}</td>
@@ -263,7 +371,7 @@ function renderLogs(){
   }
   logsData.forEach(r => {
     let dur = "-";
-    if (r.in_ts && r.out_ts) dur = fmtDuration((r.out_ts - r.in_ts) / 1000);
+    if (r.in_ts && r.out_ts) dur = fmtDuration((r.out_ts - r.in_ts)/1000);
     else if (r.total_seconds) dur = fmtDuration(r.total_seconds);
     const tr = document.createElement("tr");
     tr.innerHTML = `
@@ -284,15 +392,12 @@ async function refreshAll(){
     await loadEmployees();
     await loadLogs();
     await loadTodaySummary();
-  } catch (e) {
-    alert("خطأ في التحديث: " + (e.message || e));
-  }
+  } catch(e) { alert("خطأ في التحديث: " + (e.message || e)); }
 }
 
 document.getElementById("loginBtn").onclick = async () => {
   if (!sb) { loginMsg.textContent = "⚠️ إعدادات Supabase غير مضافة"; loginMsg.className = "scan-status red"; return; }
-  loginMsg.textContent = "⏳ جاري التحقق...";
-  loginMsg.className = "scan-status amber";
+  loginMsg.textContent = "⏳ جاري التحقق..."; loginMsg.className = "scan-status amber";
   const { error } = await sb.auth.signInWithPassword({
     email: document.getElementById("email").value.trim(),
     password: document.getElementById("password").value
@@ -307,9 +412,12 @@ document.getElementById("loginBtn").onclick = async () => {
 };
 
 document.getElementById("logoutBtn").onclick = async () => {
+  if (camStream) camStream.getTracks().forEach(t => t.stop());
   if (sb) await sb.auth.signOut();
 };
 
+document.getElementById("startCamBtn").onclick = startAdminCamera;
+document.getElementById("captureBtn").onclick = captureAndEnroll;
 document.getElementById("refreshBtn").onclick = () => refreshAll();
 document.getElementById("loadLogsBtn").onclick = () => loadLogs().catch(e => alert(e.message));
 
@@ -318,21 +426,59 @@ document.getElementById("exportCsvBtn").onclick = () => {
   const rows = [["date","name","role","check_in","check_out","total_time"]];
   logsData.forEach(r => {
     let dur = "-";
-    if (r.in_ts && r.out_ts) dur = fmtDuration((r.out_ts - r.in_ts) / 1000);
+    if (r.in_ts && r.out_ts) dur = fmtDuration((r.out_ts - r.in_ts)/1000);
     else if (r.total_seconds) dur = fmtDuration(r.total_seconds);
     rows.push([r.work_date, r.employee_name, r.employee_role || "", r.check_in || "-", r.check_out || "-", dur]);
   });
   const csv = "\ufeff" + rows.map(row => row.map(v => `"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
-  a.href = url; a.download = `attendance_admin_${todayKey()}.csv`; a.click();
-  URL.revokeObjectURL(url);
+  a.href = URL.createObjectURL(blob);
+  a.download = `attendance_admin_${todayKey()}.csv`;
+  a.click();
 };
+
+document.getElementById("backupBtn").onclick = async () => {
+  await refreshAll();
+  const payload = { exportedAt: new Date().toISOString(), employees: employeesData, logs: logsData };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `admin_backup_${todayKey()}.json`;
+  a.click();
+};
+
+document.getElementById("restoreInput").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async () => {
+    try {
+      const data = JSON.parse(reader.result);
+      if (Array.isArray(data.employees)) {
+        for (const emp of data.employees) {
+          if (!emp.name) continue;
+          await sb.from("employees").upsert({
+            name: emp.name,
+            role: emp.role || "موظف",
+            descriptors: emp.descriptors || [],
+            updated_at: new Date().toISOString()
+          }, { onConflict: "name" });
+        }
+      }
+      await refreshAll();
+      alert("✅ تم استيراد البيانات بنجاح");
+    } catch (err) {
+      alert("❌ ملف غير صالح: " + err.message);
+    }
+  };
+  reader.readAsText(file);
+});
 
 async function init(){
   fromDate.value = dateDaysAgo(6);
   toDate.value = todayKey();
+  loadFaceModels();
 
   if (!sb) {
     loginMsg.textContent = "⚠️ أضف Project URL و anon key في supabase-config.js";
@@ -343,8 +489,7 @@ async function init(){
 
   const { data: { session } } = await sb.auth.getSession();
   if (session && session.user) {
-    currentUser = session.user;
-    userEmail.textContent = currentUser.email || "";
+    userEmail.textContent = session.user.email || "";
     showDash();
     await refreshAll();
   } else {
@@ -353,12 +498,10 @@ async function init(){
 
   sb.auth.onAuthStateChange(async (_event, session) => {
     if (session && session.user) {
-      currentUser = session.user;
-      userEmail.textContent = currentUser.email || "";
+      userEmail.textContent = session.user.email || "";
       showDash();
       await refreshAll();
     } else {
-      currentUser = null;
       showLogin();
     }
   });
